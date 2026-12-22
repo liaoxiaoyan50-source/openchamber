@@ -14,7 +14,7 @@ public class RootCommandProcessGroupTest {
         File marker = File.createTempFile("openchamber-pgid", ".tmp");
         try {
             write(marker, "43821 1234 7c3c7f2a-1111-2222-3333-444455556666\n");
-            assertFalse(RootCommandProcessGroup.prepareMarker("/system/bin/su", "/bin/busybox", marker));
+            assertFalse(RootCommandProcessGroup.prepareMarker("/does-not-exist/openchamber-su", "/bin/busybox", marker));
             assertEquals("43821 1234 7c3c7f2a-1111-2222-3333-444455556666",
                 readFirstLine(marker));
         } finally {

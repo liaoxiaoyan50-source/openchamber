@@ -48,8 +48,8 @@ final class RootCommandProcessGroup {
     }
 
     /**
-     * Creates a marker before launch. Any marker left by an earlier attempt is deliberately
-     * not signalled or overwritten: its PID may have been recycled or the attempt interrupted.
+     * Creates a marker before launch. A previous non-empty marker is cleared only when
+     * its boot ID, PID start time and process-group ID still identify the same process.
      */
     static boolean prepareMarker(String suPath, String busyboxPath, File markerFile) {
         if (suPath == null || suPath.isEmpty() || busyboxPath == null || busyboxPath.isEmpty()
@@ -61,9 +61,13 @@ final class RootCommandProcessGroup {
         File parent = markerFile.getParentFile();
         if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) return false;
 
-        // Any marker left by a previous attempt is retained for diagnosis. Even an
-        // empty marker may represent a process interrupted before publishing its PGID.
-        if (markerFile.exists()) return false;
+        if (markerFile.exists()) {
+            Marker previous = readMarker(markerFile);
+            if (previous == null || !terminateProcessGroup(suPath, busyboxPath, previous)) {
+                return false;
+            }
+            if (!markerFile.delete()) return false;
+        }
 
         try {
             return markerFile.createNewFile();
