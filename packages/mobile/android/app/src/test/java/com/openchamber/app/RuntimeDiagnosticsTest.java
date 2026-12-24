@@ -72,7 +72,8 @@ public class RuntimeDiagnosticsTest {
             int removed = RuntimeDiagnostics.pruneOldArchives(directory);
             assertEquals(5, removed);
             File[] remaining = directory.listFiles((dir, name) -> name.endsWith(".zip"));
-            assertEquals(RuntimeDiagnostics.MAX_DIAGNOSTIC_ARCHIVES, remaining.length);
+            // 10 diagnostic archives plus the unrelated user-export.zip, which must stay.
+            assertEquals(RuntimeDiagnostics.MAX_DIAGNOSTIC_ARCHIVES + 1, remaining.length);
             assertTrue(unrelated.isFile());
             assertTrue(unrelatedZip.isFile());
             for (int index = 5; index < 15; index++) {
