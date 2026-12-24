@@ -231,6 +231,13 @@ public final class LocalLinuxRuntimeService extends Service {
                         return;
                     }
                 }
+                // Clean up any leftover root server that is occupying 43821 without a
+                // marker (e.g. from a build whose marker write never reached app storage).
+                // Only processes whose rootfs and cmdline match this rootfs are signalled.
+                if (!terminateUntrackedRootServers(suPath, busyboxPath)) {
+                    fail("previous_process_group_cleanup_failed");
+                    return;
+                }
                 activeHealthChallenge = healthChallenge;
                 process = new ProcessBuilder(suPath, "-c", command)
                     .start();
@@ -481,6 +488,31 @@ public final class LocalLinuxRuntimeService extends Service {
         return getApplicationContext().getSharedPreferences(
             "openchamber_local_linux_runtime", Context.MODE_PRIVATE
         ).getString("verified_busybox_path", null);
+    }
+
+    private boolean terminateUntrackedRootServers(String suPath, String busyboxPath) {
+        String command = LocalServerProcessGroupCommandBuilder.buildUntrackedServerCleanupCommand(busyboxPath);
+        java.lang.Process killer = null;
+        try {
+            killer = new ProcessBuilder(suPath, "-c", command).redirectErrorStream(true).start();
+            long deadline = System.nanoTime() + 15_000_000_000L;
+            while (System.nanoTime() < deadline) {
+                try {
+                    return killer.exitValue() == 0;
+                } catch (IllegalThreadStateException stillRunning) {
+                    Thread.sleep(50L);
+                }
+            }
+            killer.destroy();
+        } catch (IOException failure) {
+            if (killer != null && isRunning(killer)) killer.destroy();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            if (killer != null && isRunning(killer)) killer.destroy();
+        } catch (RuntimeException failure) {
+            if (killer != null && isRunning(killer)) killer.destroy();
+        }
+        return false;
     }
 
     private boolean runServerProcessGroupTermination(String command) {

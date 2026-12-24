@@ -88,7 +88,7 @@ public class RootCommandProcessGroupTest {
             );
             // Extract the single-quoted launcher body between the last " ash -c " and the
             // command's end, then undo the shellQuote escaping to get the real shell script.
-            String payload = wrapped.substring(wrapped.lastIndexOf(" ash -c ") + " ash -c ".length());
+            String payload = wrapped.substring(wrapped.indexOf(" ash -c ") + " ash -c ".length());
             String launcher = payload.substring(1, payload.length() - 1).replace("'\\''", "'");
             Process process = new ProcessBuilder("/bin/sh", "-c", launcher).redirectErrorStream(true).start();
             String output = readAll(process.getInputStream());

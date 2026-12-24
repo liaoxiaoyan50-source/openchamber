@@ -302,6 +302,89 @@ public class LocalServerProcessGroupCommandBuilderTest {
         }
     }
 
+    @Test
+    public void untrackedServerCleanupOnlySignalsChrootedServerProcessesAndNeverHostProcesses() throws Exception {
+        File root = Files.createTempDirectory("oc-untracked-clean-").toFile();
+        try {
+            File proc = createFakeProc(root, BOOT_ID);
+            File host = new File(root, "host-root");
+            assertTrue(host.mkdirs());
+            File chroot = new File(root, "chroot-root");
+            assertTrue(chroot.mkdirs());
+
+            writeStat(proc, 101, "S", 101, 101, "node", START_TICKS);
+            writeStat(proc, 102, "Z", 102, 102, "node", START_TICKS);
+            writeStat(proc, 103, "S", 103, 103, "sh", START_TICKS);
+            writeStat(proc, 104, "S", 104, 104, "node", START_TICKS);
+            writeCmdline(proc, 101, chroot, "/opt/node/bin/node /opt/openchamber/mobile-server.mjs\0");
+            writeCmdline(proc, 102, chroot, "/opt/node/bin/node /opt/openchamber/mobile-server.mjs\0");
+            writeCmdline(proc, 103, chroot, "/bin/bash\0");
+            // A host Android process whose cmdline happens to mention the server path must not be touched.
+            writeCmdline(proc, 104, host, "/system/bin/logwrapper /opt/openchamber/mobile-server.mjs\0");
+
+            File shim = new File(root, "busybox-shim");
+            try (FileWriter writer = new FileWriter(shim)) {
+                writer.write("#!/bin/sh\n");
+                writer.write("cmd=\"$1\"; shift\n");
+                writer.write("case \"$cmd\" in\n");
+                writer.write("  readlink) for last; do :; done; case \"$last\" in */root) cat \"$last\" ;; *) exec /usr/bin/readlink \"$@\" ;; esac ;;\n");
+                writer.write("  sleep) exit 0 ;;\n");
+                writer.write("  tr) exec /usr/bin/tr \"$@\" ;;\n");
+                writer.write("  *) exec \"/bin/$cmd\" \"$@\" ;;\n");
+                writer.write("esac\n");
+            }
+            assertTrue(shim.setExecutable(true));
+            // Record readlink for the root symlink via a small helper file
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(new File(proc, "101"), "root"))) {
+                out.write(chroot.getAbsolutePath().getBytes("UTF-8"));
+            }
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(new File(proc, "102"), "root"))) {
+                out.write(chroot.getAbsolutePath().getBytes("UTF-8"));
+            }
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(new File(proc, "103"), "root"))) {
+                out.write(chroot.getAbsolutePath().getBytes("UTF-8"));
+            }
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(new File(proc, "104"), "root"))) {
+                out.write("/".getBytes("UTF-8"));
+            }
+
+            File killLog = new File(root, "kill.log");
+            assertTrue(killLog.createNewFile());
+            String script = unquoteScript(LocalServerProcessGroupCommandBuilder.buildUntrackedServerCleanupCommand(
+                shim.getAbsolutePath(), proc.getAbsolutePath()
+            ), shim.getAbsolutePath());
+            String killFunc = "kill() { printf '%s\n' \"$*\" >> \"" + killLog.getAbsolutePath() + "\"; }";
+            Process p = new ProcessBuilder("/bin/sh", "-c", killFunc + "\n" + script).redirectErrorStream(true).start();
+            assertEquals(0, p.waitFor());
+            String logged = new String(Files.readAllBytes(killLog.toPath()), "UTF-8");
+            assertTrue(logged, logged.contains("-TERM 101"));
+            assertFalse("zombie must not be signalled", logged.contains(" 102"));
+            assertFalse("non-server process must not be signalled", logged.contains(" 103"));
+            assertFalse("host root process must not be signalled", logged.contains(" 104"));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    private static void writeCmdline(File proc, int pid, File rootDir, String cmdline) throws Exception {
+        File dir = new File(proc, Integer.toString(pid));
+        assertTrue(dir.isDirectory() || dir.mkdirs());
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(dir, "cmdline"))) {
+            out.write(cmdline.getBytes("UTF-8"));
+        }
+    }
+
+    private static void writeCmdline(File proc, int pid, File rootfs, String cmdline) throws Exception {
+        File dir = new File(proc, Integer.toString(pid));
+        assertTrue(dir.isDirectory() || dir.mkdirs());
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(dir, "cmdline"))) {
+            out.write(cmdline.getBytes("UTF-8"));
+        }
+        java.nio.file.Path link = new File(dir, "root").toPath();
+        try { Files.delete(link); } catch (java.io.IOException ignored) { }
+        Files.createSymbolicLink(link, rootfs.toPath());
+    }
+
     private static String createBusyboxShim(File root, String bootId) throws Exception {
         File shim = new File(root, "busybox-shim");
         String script = "#!/bin/sh\n"

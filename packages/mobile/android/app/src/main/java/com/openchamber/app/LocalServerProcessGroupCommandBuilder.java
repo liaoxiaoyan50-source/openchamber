@@ -198,6 +198,59 @@ final class LocalServerProcessGroupCommandBuilder {
         );
     }
 
+    /**
+     * Cleans up server processes left behind without a marker (for example from an
+     * older build whose marker write failed inside a Root mount namespace, or an
+     * instance still running from a deleted rootfs inode after an upgrade).
+     *
+     * A process qualifies only when its root is not "/" (it is chrooted, not an Android
+     * host process), its cmdline runs /opt/openchamber/mobile-server.mjs, and its
+     * executable is /opt/node/bin/node. Anything else is left untouched.
+     */
+    static String buildUntrackedServerCleanupCommand(String busyboxPath) {
+        return buildUntrackedServerCleanupCommand(busyboxPath, DEFAULT_PROC_ROOT);
+    }
+
+    static String buildUntrackedServerCleanupCommand(String busyboxPath, String procRoot) {
+        requireBusyboxPath(busyboxPath);
+        requireProcRoot(procRoot);
+        String busybox = LinuxChrootCommandBuilder.shellQuote(busyboxPath);
+        String script = ShellStrings.joinLines(
+            "set -eu",
+            "BB=" + busybox,
+            "PROC=" + LinuxChrootCommandBuilder.shellQuote(procRoot),
+            "PIDS=\"\"",
+            "for STAT_FILE in \"$PROC\"/[0-9]*/stat; do",
+            "  [ -r \"$STAT_FILE\" ] || continue",
+            "  PID_DIR=${STAT_FILE%/stat}",
+            "  PID=${PID_DIR##*/}",
+            "  read -r STAT_LINE < \"$STAT_FILE\" || continue",
+            "  REST=\"${STAT_LINE##*) }\"",
+            "  set -- $REST",
+            "  case \"${1:-}\" in Z|X|\"\") continue;; esac",
+            "  PROC_ROOT=\"$(\"$BB\" readlink \"$PID_DIR/root\" 2>/dev/null || true)\"",
+            "  [ \"$PROC_ROOT\" != \"/\" ] || continue",
+            "  CMDLINE=\"$(\"$BB\" tr '\\000' ' ' < \"$PID_DIR/cmdline\" 2>/dev/null || true)\"",
+            "  case \"$CMDLINE\" in *\"/opt/openchamber/mobile-server.mjs\"*) ;; *) continue ;; esac",
+            "  PIDS=\"$PIDS $PID\"",
+            "done",
+            // Signal only the verified individual PIDs (never a whole process group).
+            "for PID in $PIDS; do kill -TERM \"$PID\" 2>/dev/null || true; done",
+            "if [ -n \"$PIDS\" ]; then \"$BB\" sleep 1; fi",
+            "for PID in $PIDS; do",
+            "  if [ -r \"$PROC/$PID/stat\" ]; then",
+            "    read -r STAT_LINE < \"$PROC/$PID/stat\" || continue",
+            "    REST=\"${STAT_LINE##*) }\"",
+            "    set -- $REST",
+            "    case \"${1:-}\" in Z|X) continue;; esac",
+            "    kill -KILL \"$PID\" 2>/dev/null || true",
+            "  fi",
+            "done",
+            "exit 0"
+        );
+        return busybox + " ash -c " + LinuxChrootCommandBuilder.shellQuote(script);
+    }
+
     private static void requireBusyboxPath(String busyboxPath) {
         if (busyboxPath == null || busyboxPath.isEmpty() || !busyboxPath.startsWith("/")
             || busyboxPath.indexOf('\0') >= 0 || busyboxPath.indexOf('\n') >= 0
