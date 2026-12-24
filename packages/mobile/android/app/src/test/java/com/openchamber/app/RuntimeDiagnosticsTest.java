@@ -1,8 +1,12 @@
 package com.openchamber.app;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
+import java.nio.file.Files;
 import org.junit.Test;
 
 public class RuntimeDiagnosticsTest {
@@ -48,5 +52,54 @@ public class RuntimeDiagnosticsTest {
     @Test
     public void nullOutputProducesAnEmptyDiagnosticString() {
         assertTrue(RuntimeDiagnostics.sanitizeText(null).isEmpty());
+    }
+
+    @Test
+    public void prunesOnlyOldDiagnosticArchivesAndKeepsTheNewestTen() throws Exception {
+        File directory = Files.createTempDirectory("oc-diagnostics-prune").toFile();
+        try {
+            for (int index = 0; index < 15; index++) {
+                File archive = new File(directory,
+                    "openchamber-runtime-diagnostics-20261224-000000-" + String.format("%03d", index) + ".zip");
+                assertTrue(archive.createNewFile());
+                assertTrue(archive.setLastModified(1_700_000_000_000L + index * 1_000L));
+            }
+            File unrelated = new File(directory, "keep-me.txt");
+            assertTrue(unrelated.createNewFile());
+            File unrelatedZip = new File(directory, "user-export.zip");
+            assertTrue(unrelatedZip.createNewFile());
+
+            int removed = RuntimeDiagnostics.pruneOldArchives(directory);
+            assertEquals(5, removed);
+            File[] remaining = directory.listFiles((dir, name) -> name.endsWith(".zip"));
+            assertEquals(RuntimeDiagnostics.MAX_DIAGNOSTIC_ARCHIVES, remaining.length);
+            assertTrue(unrelated.isFile());
+            assertTrue(unrelatedZip.isFile());
+            for (int index = 5; index < 15; index++) {
+                String name = "openchamber-runtime-diagnostics-20261224-000000-"
+                    + String.format("%03d", index) + ".zip";
+                assertTrue(new File(directory, name).isFile());
+            }
+            assertEquals(0, RuntimeDiagnostics.pruneOldArchives(directory));
+        } finally {
+            deleteRecursively(directory);
+        }
+    }
+
+    @Test
+    public void resolvesOnlyExistingDiagnosticArchivesInsidePrivateDirectory() throws Exception {
+        // resolvePrivateArchive uses context.getFilesDir(); cover traversal/name validation here
+        // and full FileProvider resolution in the instrumented test.
+        assertNull(RuntimeDiagnostics.resolvePrivateArchive(null, "../runtime-errors.log"));
+        assertNull(RuntimeDiagnostics.resolvePrivateArchive(null, "openchamber-runtime-diagnostics-1.zip/../x.zip"));
+        assertNull(RuntimeDiagnostics.resolvePrivateArchive(null, "runtime-errors.log"));
+    }
+
+    private static void deleteRecursively(File file) {
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) deleteRecursively(child);
+        }
+        file.delete();
     }
 }

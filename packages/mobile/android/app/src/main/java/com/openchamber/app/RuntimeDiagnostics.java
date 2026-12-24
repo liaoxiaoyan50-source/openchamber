@@ -24,6 +24,9 @@ final class RuntimeDiagnostics {
     private static final Object LOCK = new Object();
     private static final int MAX_OUTPUT_CHARS = 24 * 1024;
     private static final long MAX_HISTORY_BYTES = 512L * 1024L;
+    static final int MAX_DIAGNOSTIC_ARCHIVES = 10;
+    private static final String ARCHIVE_PREFIX = "openchamber-runtime-diagnostics-";
+    private static final String ARCHIVE_SUFFIX = ".zip";
 
     static final class ExportResult {
         final String fileName;
@@ -74,16 +77,15 @@ final class RuntimeDiagnostics {
         synchronized (LOCK) {
             String timestamp = new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US)
                 .format(new Date());
-            String fileName = "openchamber-runtime-diagnostics-" + timestamp + ".zip";
+            Context app = context.getApplicationContext();
+            if (app == null) app = context;
+            // Root creates files/local-linux while installing Ubuntu. Keep diagnostics in a
+            // separate app-owned directory so that a root-owned parent cannot block writes.
+            File directory = diagnosticsDirectory(app);
+            String fileName = uniqueArchiveName(directory, timestamp);
             File archive = null;
             boolean archiveComplete = false;
             try {
-                Context app = context.getApplicationContext();
-                if (app == null) app = context;
-
-                // Root creates files/local-linux while installing Ubuntu. Keep diagnostics in a
-                // separate app-owned directory so that a root-owned parent cannot block writes.
-                File directory = diagnosticsDirectory(app);
                 if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) {
                     throw new IOException("Cannot create app-private diagnostics directory: " + directory);
                 }
@@ -115,6 +117,7 @@ final class RuntimeDiagnostics {
                     file.getFD().sync();
                 }
                 archiveComplete = true;
+                pruneOldArchives(directory, archive);
 
                 // Failure diagnostics are kept app-private by default. Writing to the public
                 // Downloads collection is a user-visible export and must follow an explicit save/share action.
@@ -142,6 +145,76 @@ final class RuntimeDiagnostics {
 
     static File diagnosticsDirectory(Context context) {
         return new File(context.getFilesDir(), "runtime-diagnostics");
+    }
+
+    /** Resolves an archive by exact file name inside diagnosticsDirectory; rejects traversal and symlinks. */
+    static File resolvePrivateArchive(Context context, String fileName) {
+        if (context == null || fileName == null || fileName.isEmpty()
+            || fileName.indexOf('/') >= 0 || fileName.indexOf('\\') >= 0
+            || !fileName.matches("openchamber-runtime-diagnostics-[0-9-]+\\.zip")) {
+            return null;
+        }
+        File directory = diagnosticsDirectory(context);
+        File candidate = new File(directory, fileName);
+        try {
+            File canonicalDir = directory.getCanonicalFile();
+            File canonicalFile = candidate.getCanonicalFile();
+            if (!canonicalDir.equals(canonicalFile.getParentFile())
+                || java.nio.file.Files.isSymbolicLink(candidate.toPath()) || !canonicalFile.isFile()) {
+                return null;
+            }
+        } catch (IOException unavailable) {
+            return null;
+        }
+        return candidate;
+    }
+
+    private static String uniqueArchiveName(File directory, String timestamp) {
+        String base = ARCHIVE_PREFIX + timestamp;
+        String candidate = base + ARCHIVE_SUFFIX;
+        int suffix = 1;
+        while (new File(directory, candidate).exists()) {
+            candidate = base + "-" + (++suffix) + ARCHIVE_SUFFIX;
+        }
+        return candidate;
+    }
+
+    /** Keeps at most MAX_DIAGNOSTIC_ARCHIVES newest archives; ignores unrelated files. */
+    static int pruneOldArchives(File directory) {
+        return pruneOldArchives(directory, null);
+    }
+
+    private static int pruneOldArchives(File directory, File protectedArchive) {
+        if (directory == null) return 0;
+        File[] archives = directory.listFiles();
+        if (archives == null) return 0;
+        java.util.List<File> matches = new java.util.ArrayList<>();
+        for (File file : archives) {
+            if (file != null && file.getName().matches("openchamber-runtime-diagnostics-[0-9-]+\\.zip")) {
+                matches.add(file);
+            }
+        }
+        archives = matches.toArray(new File[0]);
+        if (archives == null || archives.length <= MAX_DIAGNOSTIC_ARCHIVES) return 0;
+
+        // Newest first by last-modified time, then file name so same-millisecond archives
+        // are ordered deterministically rather than deleted arbitrarily.
+        java.util.Arrays.sort(archives, (left, right) -> {
+            int modified = Long.compare(right.lastModified(), left.lastModified());
+            return modified != 0 ? modified : right.getName().compareTo(left.getName());
+        });
+
+        int removed = 0;
+        int remaining = archives.length;
+        for (File archive : archives) {
+            if (remaining <= MAX_DIAGNOSTIC_ARCHIVES) break;
+            if (protectedArchive != null && protectedArchive.equals(archive)) continue;
+            if (archive.isFile() && !java.nio.file.Files.isSymbolicLink(archive.toPath()) && archive.delete()) {
+                removed++;
+                remaining--;
+            }
+        }
+        return removed;
     }
 
     static String sanitizeText(String value) {

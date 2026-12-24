@@ -3,4 +3,5 @@
     <external-path name="my_images" path="." />
     <cache-path name="my_cache_images" path="." />
     <external-files-path name="chat_photos" path="Pictures/" />
+    <files-path name="runtime_diagnostics" path="runtime-diagnostics/" />
 </paths>

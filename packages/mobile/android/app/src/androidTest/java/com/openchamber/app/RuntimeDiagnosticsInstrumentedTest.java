@@ -3,6 +3,7 @@ package com.openchamber.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -48,6 +49,54 @@ public class RuntimeDiagnosticsInstrumentedTest {
             assertNotNull(diagnostics);
             assertNotNull(processOutput);
             assertTrue(result.location != null && !result.location.isEmpty());
+        }
+    }
+
+    @Test
+    public void prunesRepeatedFailuresToKeepOnlyTheTenNewestArchives() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        File directory = RuntimeDiagnostics.diagnosticsDirectory(context);
+        File[] previous = directory.listFiles();
+        if (previous != null) {
+            for (File entry : previous) entry.delete();
+        }
+
+        File lastArchive = null;
+        for (int index = 0; index < 12; index++) {
+            RuntimeDiagnostics.ExportResult result = RuntimeDiagnostics.exportFailure(
+                context, "local_server", "server_start_timeout", -1, false, "test failure " + index
+            );
+            assertNotNull(result.privateArchive);
+            assertTrue(result.privateArchive.isFile());
+            lastArchive = result.privateArchive;
+            Thread.sleep(5L);
+        }
+
+        File[] archives = directory.listFiles((dir, name) -> name.endsWith(".zip"));
+        assertNotNull(archives);
+        assertEquals(RuntimeDiagnostics.MAX_DIAGNOSTIC_ARCHIVES, archives.length);
+        assertNotNull(lastArchive);
+        assertTrue(lastArchive.isFile());
+        assertEquals(lastArchive, RuntimeDiagnostics.resolvePrivateArchive(context, lastArchive.getName()));
+        assertNull(RuntimeDiagnostics.resolvePrivateArchive(context, "../ui-password"));
+        assertNull(RuntimeDiagnostics.resolvePrivateArchive(context, "runtime-errors.log"));
+        assertNull(RuntimeDiagnostics.resolvePrivateArchive(context, "missing.zip"));
+    }
+
+    @Test
+    public void fileProviderGrantsReadOnlyForASingleDiagnosticArchive() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        RuntimeDiagnostics.ExportResult result = RuntimeDiagnostics.exportFailure(
+            context, "local_server", "test_share", 1, false, "share me"
+        );
+        assertNotNull(result.privateArchive);
+        android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".fileprovider", result.privateArchive
+        );
+        assertEquals("content", uri.getScheme());
+        assertEquals(context.getPackageName() + ".fileprovider", uri.getAuthority());
+        try (java.io.InputStream input = context.getContentResolver().openInputStream(uri)) {
+            assertNotNull("FileProvider must grant read access to the selected archive", input);
         }
     }
 }

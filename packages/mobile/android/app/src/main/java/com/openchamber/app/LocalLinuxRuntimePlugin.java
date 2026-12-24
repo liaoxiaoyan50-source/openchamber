@@ -7,7 +7,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
+import androidx.core.content.FileProvider;
+import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -128,6 +132,52 @@ public class LocalLinuxRuntimePlugin extends Plugin {
             result.put("error", diagnostics.exportError);
             call.resolve(result);
         });
+    }
+
+    /**
+     * Explicit user action: opens Android's share sheet for an existing private diagnostic zip.
+     * Only the selected file is granted through FileProvider; the directory is never exported.
+     */
+    @PluginMethod
+    public void shareFailureDiagnostics(PluginCall call) {
+        Context appContext = applicationContextOrNull();
+        if (appContext == null) {
+            call.reject("Android application context is unavailable");
+            return;
+        }
+        String fileName = call.getString("fileName");
+        if (fileName == null || fileName.isEmpty()) {
+            String location = call.getString("location");
+            if (location != null) fileName = new File(location).getName();
+        }
+        File archive = RuntimeDiagnostics.resolvePrivateArchive(appContext, fileName);
+        if (archive == null) {
+            call.reject("Diagnostic archive was not found in private storage");
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(
+                appContext, appContext.getPackageName() + ".fileprovider", archive
+            );
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("application/zip");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(send, archive.getName());
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            android.app.Activity activity = getActivity();
+            if (activity == null) {
+                call.reject("Activity is unavailable for sharing diagnostics");
+                return;
+            }
+            activity.startActivity(chooser);
+            JSObject result = new JSObject();
+            result.put("exported", true);
+            result.put("fileName", archive.getName());
+            call.resolve(result);
+        } catch (RuntimeException failure) {
+            call.reject("Could not open the diagnostic share sheet", failure);
+        }
     }
 
     /** Reports whether the app UID can access the primary shared-storage tree. */
