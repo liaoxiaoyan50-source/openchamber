@@ -1,6 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createServerStartupRuntime } from './server-startup-runtime.js';
 
 describe('passwordless LAN startup warning', () => {
@@ -94,5 +96,85 @@ describe('uncaught exception policy', () => {
     const { fakeProcess, shutdowns } = setup();
     fakeProcess.emit('unhandledRejection', new Error('late failure'), Promise.resolve());
     expect(shutdowns()).toBe(0);
+  });
+});
+
+describe('broken pipe circuit breaker', () => {
+  // Runs a real Node child with the same uncaughtException handler and a closed
+  // stdout/stderr reader. EPIPE is emitted asynchronously on the streams, so a
+  // try/catch around console.error does NOT break the recursion; only attaching
+  // stream 'error' listeners does. This test fails without guardBrokenPipes().
+  // The child loads the production runtime module so attachProcessHandlers()
+  // itself installs guardBrokenPipes(), rather than a hand-copied guard.
+  const measureBrokenPipeCpu = async (guardStreams) => {
+    const childCode = `
+      import http from 'node:http';
+      import { createServerStartupRuntime } from ${JSON.stringify(new URL('./server-startup-runtime.ts', import.meta.url).href)};
+      const runtime = createServerStartupRuntime({
+        process,
+        server: null,
+        gracefulShutdown: () => {},
+        getSignalsAttached: () => true,
+        setSignalsAttached: () => {},
+        syncToHmrState: () => {},
+      });
+      ${guardStreams ? "runtime.attachProcessHandlers({ attachSignals: false });" : ''}
+      if (!${guardStreams}) {
+        // Without the production guard, reproduce the same handler that only
+        // catches synchronous write errors (the incorrect earlier fix).
+        process.on('uncaughtException', (error) => {
+          try { console.error('Uncaught Exception:', error); } catch {}
+        });
+      }
+      const server = http.createServer((q, r) => { r.writeHead(200); r.end('ok'); });
+      server.listen(0, '127.0.0.1', () => {
+        process.stdout.write('READY ' + server.address().port + '\\n');
+        setInterval(() => { console.log('tick ' + 'x'.repeat(512)); }, 5);
+      });
+    `;
+    const child = spawn(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', childCode], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let port = null;
+    let ready = '';
+    await new Promise((resolve, reject) => {
+      child.stdout.once('data', (chunk) => {
+        ready += chunk.toString();
+        const match = ready.match(/READY (\d+)/);
+        if (match) { port = Number(match[1]); resolve(); }
+      });
+      child.once('error', reject);
+    });
+    const before = Number(process.hrtime.bigint());
+    child.stdout.destroy();
+    child.stderr.destroy();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    let alive = true;
+    try { child.exitValue(); alive = false; } catch { /* still running */ }
+    const readCpu = () => {
+      try {
+        const stat = readFileSync('/proc/' + child.pid + '/stat', 'utf8');
+        const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+        return (Number(fields[11]) + Number(fields[12])) / 100;
+      } catch { return 0; }
+    };
+    const cpuBefore = readCpu();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const cpu = alive ? readCpu() - cpuBefore : -1;
+    const state = alive ? 'alive' : 'exited';
+    if (alive) child.kill('SIGKILL');
+    await new Promise((resolve) => child.once('exit', resolve));
+    return { port, alive, cpu, state, elapsed: Number(process.hrtime.bigint() - BigInt(before)) / 1e9 };
+  };
+
+  test('closing stdout/stderr readers without stream error listeners spins CPU', async () => {
+    const result = await measureBrokenPipeCpu(false);
+    expect(result.cpu).toBeGreaterThan(0.3); // ~0.5s CPU per 0.5s wall clock without a guard
+  });
+
+  test('attachProcessHandlers installs the stream error guard and stops the recursion', async () => {
+    const result = await measureBrokenPipeCpu(true);
+    expect(result.alive).toBe(true);
+    expect(result.cpu).toBeLessThan(0.2); // <0.1s CPU per 0.5s wall clock with stream error listeners
   });
 });

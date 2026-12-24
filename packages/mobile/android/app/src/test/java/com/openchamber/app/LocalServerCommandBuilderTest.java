@@ -36,7 +36,9 @@ public class LocalServerCommandBuilderTest {
         assertTrue(command.contains("setpriv --reuid \"$APP_UID\" --regid \"$APP_GID\" --groups 1015,1028 --no-new-privs"));
         assertTrue(command.contains("OPENCHAMBER_HOST=127.0.0.1"));
         assertTrue(command.contains("OPENCHAMBER_OPENCODE_CWD=/workspace"));
-        assertTrue(command.contains("OPENCHAMBER_HEALTH_CHALLENGE=\"$HEALTH_CHALLENGE\""));
+        assertTrue(command.contains("\"$ROOTFS/home/openchamber/.openchamber/.ui-password\""));
+        assertTrue(command.contains("chmod 0600"));
+        assertFalse(command.contains("OPENCHAMBER_UI_PASSWORD="));
         assertTrue(command.contains("HEALTH_CHALLENGE=0000000000000000000000000000000000000000000000000000000000000000"));
         assertTrue(command.contains("OPENCHAMBER_DATA_DIR=/home/openchamber/.openchamber"));
         assertTrue(command.contains("OPENCHAMBER_RELAY_HOST=off"));
@@ -79,8 +81,9 @@ public class LocalServerCommandBuilderTest {
         );
 
         assertTrue(command.contains("PASSWORD_FILE="));
-        assertTrue(command.contains("PASSWORD=\"$(\"$BB\" cat \"$PASSWORD_FILE\")\""));
+        assertTrue(command.contains("\"$BB\" cat \"$PASSWORD_FILE\" > \"$ROOTFS/home/openchamber/.openchamber/.ui-password\""));
         assertFalse(command.contains("super-secret"));
+        assertFalse(command.contains("OPENCHAMBER_UI_PASSWORD="));
     }
 
     @Test(expected = IllegalArgumentException.class)
@@ -120,15 +123,23 @@ public class LocalServerCommandBuilderTest {
     }
 
     @Test
-    public void startsOnlyOnLoopbackAndUsesTheSharedServerEntry() {
-        assertTrue(LocalServerCommandBuilder.serverEntryScript().contains("host: '127.0.0.1'"));
-        assertTrue(LocalServerCommandBuilder.serverEntryScript().contains("uiPassword: password"));
-        assertTrue(LocalServerCommandBuilder.serverEntryScript().contains("delete process.env.OPENCHAMBER_UI_PASSWORD"));
-        assertTrue(LocalServerCommandBuilder.serverEntryScript().contains("startWebUiServer"));
-        assertTrue(LocalServerCommandBuilder.serverEntryScript().contains("handle.stop({ exitProcess: false })"));
-        assertTrue(LocalServerCommandBuilder.serverEntryScript().contains("OPENCHAMBER_SERVER_STAGE:node_entry"));
-        assertTrue(LocalServerCommandBuilder.serverEntryScript().contains("OPENCHAMBER_SERVER_STAGE:module_loaded"));
-        assertTrue(LocalServerCommandBuilder.serverEntryScript().contains("OPENCHAMBER_SERVER_STAGE:server_started"));
-        assertFalse(LocalServerCommandBuilder.serverEntryScript().contains("0.0.0.0"));
+    public void singleSourceServerEntryReadsTheStagedPasswordFileAndBindsLoopback() throws Exception {
+        java.io.File asset = new java.io.File("src/main/assets/local-runtime/mobile-server.mjs");
+        assertTrue("single-source mobile-server.mjs asset is missing", asset.isFile());
+        String entry = new String(java.nio.file.Files.readAllBytes(asset.toPath()),
+            java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(entry.contains("readFileSync(passwordPath, 'utf8')"));
+        assertTrue(entry.contains("unlinkSync(passwordPath)"));
+        assertTrue(entry.contains("host: '127.0.0.1'"));
+        assertTrue(entry.contains("uiPassword: password"));
+        assertTrue(entry.contains("startWebUiServer"));
+        assertTrue(entry.contains("handle.stop({ exitProcess: false })"));
+        assertTrue(entry.contains("OPENCHAMBER_SERVER_STAGE:node_entry"));
+        assertTrue(entry.contains("OPENCHAMBER_SERVER_STAGE:module_loaded"));
+        assertTrue(entry.contains("OPENCHAMBER_SERVER_STAGE:server_started"));
+        assertTrue(entry.contains("process.stdout.on('error'"));
+        assertTrue(entry.contains("process.stderr.on('error'"));
+        assertFalse(entry.contains("process.env.OPENCHAMBER_UI_PASSWORD"));
+        assertFalse(entry.contains("0.0.0.0"));
     }
 }

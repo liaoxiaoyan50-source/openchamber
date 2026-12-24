@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import express from 'express';
 import request from 'supertest';
 import { registerHealthRoute, summarizeStartError } from './health-route.js';
@@ -109,6 +112,33 @@ describe('health route', () => {
     } finally {
       if (previous === undefined) delete process.env.OPENCHAMBER_HEALTH_CHALLENGE;
       else process.env.OPENCHAMBER_HEALTH_CHALLENGE = previous;
+    }
+  });
+
+  it('prefers the staged challenge file for local Capacitor runtimes and falls back to env', async () => {
+    const previousDir = process.env.OPENCHAMBER_DATA_DIR;
+    const previousChallenge = process.env.OPENCHAMBER_HEALTH_CHALLENGE;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-health-challenge-'));
+    try {
+      const challengeFile = path.join(dir, '.health-challenge');
+      fs.writeFileSync(challengeFile, `${'b'.repeat(64)}\n`, { mode: 0o600 });
+      process.env.OPENCHAMBER_DATA_DIR = dir;
+      process.env.OPENCHAMBER_HEALTH_CHALLENGE = 'a'.repeat(64);
+
+      const app = express();
+      registerHealthRoute({ ...dependencies(), app });
+      const fromFile = await request(app).get('/health').expect(200);
+      expect(fromFile.headers['x-openchamber-runtime-challenge']).toBe('b'.repeat(64));
+
+      fs.unlinkSync(challengeFile);
+      const fromEnv = await request(app).get('/health').expect(200);
+      expect(fromEnv.headers['x-openchamber-runtime-challenge']).toBe('a'.repeat(64));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+      if (previousDir === undefined) delete process.env.OPENCHAMBER_DATA_DIR;
+      else process.env.OPENCHAMBER_DATA_DIR = previousDir;
+      if (previousChallenge === undefined) delete process.env.OPENCHAMBER_HEALTH_CHALLENGE;
+      else process.env.OPENCHAMBER_HEALTH_CHALLENGE = previousChallenge;
     }
   });
 

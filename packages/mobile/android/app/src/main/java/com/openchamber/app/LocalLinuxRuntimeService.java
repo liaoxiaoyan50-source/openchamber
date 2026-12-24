@@ -490,7 +490,7 @@ public final class LocalLinuxRuntimeService extends Service {
         java.lang.Process killer = null;
         try {
             killer = new ProcessBuilder(su, "-c", command).redirectErrorStream(true).start();
-            long deadline = System.nanoTime() + 5_000_000_000L;
+            long deadline = System.nanoTime() + 10_000_000_000L;
             while (System.nanoTime() < deadline) {
                 try {
                     return killer.exitValue() == 0;
@@ -498,16 +498,27 @@ public final class LocalLinuxRuntimeService extends Service {
                     Thread.sleep(25L);
                 }
             }
-            killer.destroy();
+            killTerminationProcess(killer);
         } catch (IOException failure) {
-            if (killer != null && isRunning(killer)) killer.destroy();
+            if (killer != null && isRunning(killer)) killTerminationProcess(killer);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            if (killer != null && isRunning(killer)) killer.destroy();
+            if (killer != null && isRunning(killer)) killTerminationProcess(killer);
         } catch (RuntimeException failure) {
-            if (killer != null && isRunning(killer)) killer.destroy();
+            if (killer != null && isRunning(killer)) killTerminationProcess(killer);
         }
         return false;
+    }
+
+    private static void killTerminationProcess(java.lang.Process killer) {
+        if (killer == null || !isRunning(killer)) return;
+        killer.destroy();
+        try {
+            java.lang.reflect.Method destroyForcibly = Process.class.getMethod("destroyForcibly");
+            destroyForcibly.invoke(killer);
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            // API 24-25 do not expose destroyForcibly; keep the graceful destroy fallback.
+        }
     }
 
     private static boolean waitForProcessExit(java.lang.Process process, long timeoutMs) {

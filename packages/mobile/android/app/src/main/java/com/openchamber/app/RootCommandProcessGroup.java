@@ -10,7 +10,8 @@ import java.io.IOException;
 /** Owns an app-private, identity-checked PGID marker for privileged install commands. */
 final class RootCommandProcessGroup {
     private static final long MARKER_START_TIMEOUT_MS = 2_000L;
-    private static final long TERMINATION_TIMEOUT_MS = 5_000L;
+    private static final long TERMINATION_TIMEOUT_MS = 10_000L;
+    private static final String DEFAULT_PROC_ROOT = "/proc";
     private static final Object MARKER_LOCK = new Object();
 
     private RootCommandProcessGroup() {}
@@ -101,7 +102,17 @@ final class RootCommandProcessGroup {
         File markerFile,
         Process launcherProcess
     ) {
-        if (markerFile == null) return false;
+        return cleanup(suPath, busyboxPath, markerFile, launcherProcess, DEFAULT_PROC_ROOT);
+    }
+
+    static boolean cleanup(
+        String suPath,
+        String busyboxPath,
+        File markerFile,
+        Process launcherProcess,
+        String procRoot
+    ) {
+        if (markerFile == null || procRoot == null) return false;
         Marker marker = readMarker(markerFile);
         long deadline = System.nanoTime() + MARKER_START_TIMEOUT_MS * 1_000_000L;
         while (marker == null
@@ -124,7 +135,7 @@ final class RootCommandProcessGroup {
             return !markerFile.exists() || markerFile.delete();
         }
 
-        if (!terminateProcessGroup(suPath, busyboxPath, marker)) return false;
+        if (!terminateProcessGroup(suPath, busyboxPath, marker, procRoot)) return false;
         return !markerFile.exists() || markerFile.delete();
     }
 
@@ -148,7 +159,12 @@ final class RootCommandProcessGroup {
         }
     }
 
-    private static boolean terminateProcessGroup(String suPath, String busyboxPath, Marker marker) {
+    private static boolean terminateProcessGroup(
+        String suPath,
+        String busyboxPath,
+        Marker marker,
+        String procRoot
+    ) {
         if (suPath == null || suPath.isEmpty()) return false;
         Process killer = null;
         boolean interrupted = Thread.interrupted();
@@ -157,7 +173,8 @@ final class RootCommandProcessGroup {
                 busyboxPath,
                 marker.processGroup,
                 marker.startTicks,
-                marker.bootId
+                marker.bootId,
+                procRoot
             );
             killer = new ProcessBuilder(suPath, "-c", command).redirectErrorStream(true).start();
             long deadline = System.nanoTime() + TERMINATION_TIMEOUT_MS * 1_000_000L;
@@ -181,7 +198,15 @@ final class RootCommandProcessGroup {
         } catch (RuntimeException failure) {
             return false;
         } finally {
-            if (killer != null && isRunning(killer)) killer.destroy();
+            if (killer != null && isRunning(killer)) {
+                killer.destroy();
+                try {
+                    java.lang.reflect.Method destroyForcibly = Process.class.getMethod("destroyForcibly");
+                    destroyForcibly.invoke(killer);
+                } catch (ReflectiveOperationException | RuntimeException unavailable) {
+                    // API 24-25 do not expose destroyForcibly; keep the graceful destroy fallback.
+                }
+            }
             if (interrupted) Thread.currentThread().interrupt();
         }
     }

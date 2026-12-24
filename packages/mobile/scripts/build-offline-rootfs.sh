@@ -18,13 +18,15 @@ BUN_SHA256="18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPOSITORY_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
-WORK_ROOT="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/openchamber-offline-runtime"
+WORK_ROOT="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/openchamber-offline-runtime.XXXXXXXX")"
 DOWNLOADS="${WORK_ROOT}/downloads"
 ROOTFS="${WORK_ROOT}/rootfs"
 ASSET_DIR="${REPOSITORY_ROOT}/packages/mobile/android/app/src/main/assets/offline-runtime"
+MOBILE_SERVER_SOURCE="${REPOSITORY_ROOT}/packages/mobile/android/app/src/main/assets/local-runtime/mobile-server.mjs"
 ARCHIVE_OUT="${ASSET_DIR}/openchamber-ubuntu-${ROOTFS_VERSION}-arm64.tar.gz"
 
 fail() { echo "::error::$*" >&2; exit 1; }
+cleanup_work_root() { rm -rf "${WORK_ROOT}"; }
 
 [[ "$(uname -m)" == "aarch64" ]] || fail "Offline runtime must be built on a native ARM64 runner"
 [[ "$(dpkg --print-architecture)" == "arm64" ]] || fail "Runner package architecture is not arm64"
@@ -32,8 +34,10 @@ for command in curl sha256sum tar unzip chroot mount umount setpriv bun; do
   command -v "${command}" >/dev/null 2>&1 || fail "Required build command is missing: ${command}"
 done
 
-rm -rf "${WORK_ROOT}" "${ASSET_DIR}"
+[[ -s "${MOBILE_SERVER_SOURCE}" ]] || fail "Single-source mobile-server.mjs asset is missing"
+rm -rf "${WORK_ROOT}" "${ARCHIVE_OUT}" "${ASSET_DIR}/runtime-manifest.properties"
 mkdir -p "${DOWNLOADS}" "${ROOTFS}" "${ASSET_DIR}"
+trap cleanup_work_root EXIT
 
 
 echo "Compiling the current branch health route for the offline server package"
@@ -48,7 +52,9 @@ download_verified() {
   local url="$1" output="$2" expected="$3"
   curl --fail --location --retry 4 --retry-all-errors --connect-timeout 20 \
     --output "${output}.part" "${url}"
-  printf '%s  %s\n' "${expected}" "${output}.part" | sha256sum --check --status \
+  local actual
+  actual="$(sha256sum --zero "${output}.part" | awk 'BEGIN { RS = "\0" } { print $1 }')"
+  [[ "${actual}" == "${expected}" ]] \
     || fail "SHA-256 verification failed for $(basename "${output}")"
   mv "${output}.part" "${output}"
 }
@@ -79,7 +85,19 @@ cleanup_mounts() {
   umount "${ROOTFS}/proc" 2>/dev/null
   umount -R "${ROOTFS}/dev" 2>/dev/null
 }
-trap cleanup_mounts EXIT
+handle_exit() {
+  cleanup_mounts
+  cleanup_work_root
+}
+handle_signal() {
+  local signal="$1"
+  handle_exit
+  trap - EXIT INT TERM
+  kill -s "${signal}" "$$"
+}
+trap handle_exit EXIT
+trap 'handle_signal INT' INT
+trap 'handle_signal TERM' TERM
 
 tar --extract --xz --file "${DOWNLOADS}/${NODE_ARCHIVE}" --directory "${ROOTFS}/opt"
 mv "${ROOTFS}/opt/node-v${NODE_VERSION}-linux-arm64" "${ROOTFS}/opt/node"
@@ -230,34 +248,7 @@ chroot "${ROOTFS}" /bin/sh -eu -c '
   rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 '
 
-cat > "${ROOTFS}/opt/openchamber/mobile-server.mjs" <<'SERVER'
-console.error('OPENCHAMBER_SERVER_STAGE:node_entry');
-const port = Number(process.env.OPENCHAMBER_PORT || '43821');
-const password = process.env.OPENCHAMBER_UI_PASSWORD;
-delete process.env.OPENCHAMBER_UI_PASSWORD;
-if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local server port');
-if (!password) throw new Error('Missing local UI password');
-process.chdir('/workspace');
-const { startWebUiServer } = await import('@openchamber/web/server/index.js');
-console.error('OPENCHAMBER_SERVER_STAGE:module_loaded');
-const handle = await startWebUiServer({
-  port,
-  host: '127.0.0.1',
-  uiPassword: password,
-  attachSignals: false,
-  exitOnShutdown: false,
-});
-console.error('OPENCHAMBER_SERVER_STAGE:server_started');
-let stopping = false;
-const stop = async () => {
-  if (stopping) return;
-  stopping = true;
-  try { await handle.stop({ exitProcess: false }); } finally { process.exit(0); }
-};
-process.once('SIGTERM', () => { void stop(); });
-process.once('SIGINT', () => { void stop(); });
-console.log('OPENCHAMBER_LOCAL_SERVER_READY');
-SERVER
+cp "${MOBILE_SERVER_SOURCE}" "${ROOTFS}/opt/openchamber/mobile-server.mjs"
 chown 10000:10000 "${ROOTFS}/opt/openchamber/mobile-server.mjs"
 chmod 0644 "${ROOTFS}/opt/openchamber/mobile-server.mjs"
 chmod -R a+rX "${ROOTFS}/opt/openchamber"
@@ -302,7 +293,7 @@ rm -rf "${ROOTFS}/var/lib/apt/lists/"* "${ROOTFS}/var/cache/apt/archives/"* \
   "${ROOTFS}/tmp/"* "${ROOTFS}/var/tmp/"*
 
 cleanup_mounts
-trap - EXIT
+trap - EXIT INT TERM
 
 expanded_size_bytes="$(du -sb "${ROOTFS}" | awk '{print $1}')"
 [[ "${expanded_size_bytes}" =~ ^[0-9]+$ ]] || fail "Could not determine expanded RootFS size"

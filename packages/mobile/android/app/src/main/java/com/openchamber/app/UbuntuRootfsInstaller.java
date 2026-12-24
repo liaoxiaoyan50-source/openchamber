@@ -27,6 +27,8 @@ final class UbuntuRootfsInstaller {
     static final String READY_MARKER = ".openchamber-rootfs-ready";
     static final String BUNDLED_ARCHIVE_ASSET = "offline-runtime/openchamber-ubuntu-24.04.5-arm64.ocbundle";
     static final String BUNDLED_MANIFEST_ASSET = "offline-runtime/runtime-manifest.properties";
+    static final String MOBILE_SERVER_ASSET = "local-runtime/mobile-server.mjs";
+    static final long MAX_MOBILE_SERVER_BYTES = 64L * 1024L;
     static final String BUNDLED_ARCHIVE_NAME = "openchamber-ubuntu-24.04.5-arm64.tar.gz";
     static final int OFFLINE_RUNTIME_REVISION = 4;
     static final long MAX_ARCHIVE_BYTES = 1_500L * 1024L * 1024L;
@@ -126,6 +128,13 @@ final class UbuntuRootfsInstaller {
             return new Result(Status.INSTALL_FAILED, null, 0L, error.getMessage());
         }
         File archive = new File(artifactDirectory, BUNDLED_ARCHIVE_NAME);
+        File mobileServer = new File(artifactDirectory, "mobile-server.mjs");
+        try (InputStream bundledServer = context.getAssets().open(MOBILE_SERVER_ASSET)) {
+            copyAssetToTempFile(bundledServer, mobileServer, MAX_MOBILE_SERVER_BYTES);
+        } catch (IOException missingEntry) {
+            return new Result(Status.BUNDLED_ASSET_MISSING, null, 0L,
+                "The APK does not contain the local server entry asset");
+        }
         long copiedBytes;
         try (InputStream bundledArchive = context.getAssets().open(BUNDLED_ARCHIVE_ASSET)) {
             reportProgress(progress, "copying_bundled_runtime", "Offline Ubuntu runtime", 0L, archiveSize, 0L);
@@ -156,7 +165,10 @@ final class UbuntuRootfsInstaller {
                 suPath,
                 busyboxPath,
                 processGroupFile,
-                buildInstallScript(busyboxPath, archive.getAbsolutePath(), rootfs.getAbsolutePath()),
+                buildInstallScript(
+                    busyboxPath, archive.getAbsolutePath(), rootfs.getAbsolutePath(),
+                    mobileServer.getAbsolutePath()
+                ),
                 INSTALL_TIMEOUT_MS
             );
             if (!command.cleanupVerified) {
@@ -246,6 +258,56 @@ final class UbuntuRootfsInstaller {
             && isPositiveLong(manifest.getProperty("expanded_size_bytes"));
     }
 
+    /** Reads a small APK asset as UTF-8 without depending on Android runtime APIs in pure tests. */
+    static String readAsset(InputStream input, long maximumBytes) throws IOException {
+        if (input == null || maximumBytes <= 0L) throw new IOException("Invalid asset input");
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        long total = 0L;
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            total += count;
+            if (total > maximumBytes) throw new IOException("Asset exceeds the size limit");
+            output.write(buffer, 0, count);
+        }
+        return new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** Publishes a small APK asset to an app-private file for the privileged install script. */
+    static void copyAssetToTempFile(InputStream input, File target, long maximumBytes) throws IOException {
+        if (input == null || target == null || maximumBytes <= 0L) {
+            throw new IOException("Invalid asset copy parameters");
+        }
+        File parent = target.getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
+            throw new IOException("Could not create the asset cache directory");
+        }
+        File partial = new File(parent, target.getName() + ".part");
+        try (InputStream source = new BufferedInputStream(input);
+             FileOutputStream file = new FileOutputStream(partial)) {
+            byte[] buffer = new byte[4096];
+            long total = 0L;
+            int count;
+            while ((count = source.read(buffer)) != -1) {
+                total += count;
+                if (total > maximumBytes) throw new IOException("Asset exceeds the size limit");
+                file.write(buffer, 0, count);
+            }
+            file.getFD().sync();
+        } catch (IOException failure) {
+            partial.delete();
+            throw failure;
+        }
+        if (target.exists() && !target.delete()) {
+            partial.delete();
+            throw new IOException("Could not replace the cached asset");
+        }
+        if (!partial.renameTo(target)) {
+            partial.delete();
+            throw new IOException("Could not publish the cached asset");
+        }
+    }
+
     static long copyBundledArchive(
         InputStream input,
         File archive,
@@ -329,10 +391,13 @@ final class UbuntuRootfsInstaller {
         return value.toString();
     }
 
-    static String buildInstallScript(String busyboxPath, String archivePath, String rootfsPath) {
+    static String buildInstallScript(
+        String busyboxPath, String archivePath, String rootfsPath, String mobileServerPath
+    ) {
         requireAbsoluteSafePath("busyboxPath", busyboxPath);
         requireAbsoluteSafePath("archivePath", archivePath);
         requireAbsoluteSafePath("rootfsPath", rootfsPath);
+        requireAbsoluteSafePath("mobileServerPath", mobileServerPath);
 
         File rootfs = new File(rootfsPath);
         File parent = rootfs.getParentFile();
@@ -344,6 +409,7 @@ final class UbuntuRootfsInstaller {
         String parentPath = shellQuote(parent.getAbsolutePath());
         String temporary = shellQuote(new File(parent, "rootfs.installing").getAbsolutePath());
         String backup = shellQuote(new File(parent, "rootfs.previous").getAbsolutePath());
+        String mobileServer = shellQuote(mobileServerPath);
 
         String inner = ShellStrings.joinLines(
             "set -eu",
@@ -353,6 +419,9 @@ final class UbuntuRootfsInstaller {
             "PARENT=" + parentPath,
             "TEMP_ROOTFS=" + temporary,
             "BACKUP_ROOTFS=" + backup,
+            "MOBILE_SERVER=" + mobileServer,
+            "MIGRATE_HOME_ENTRIES=" + shellQuote(RootfsHomeMigration.preservedEntries()),
+            RootfsHomeMigration.migrationFunction("$BB", "MIGRATE_HOME_ENTRIES"),
             "[ \"$(id -u)\" = 0 ] || { echo OPENCHAMBER_ROOT_REQUIRED >&2; exit 77; }",
             "if [ ! -e \"$ROOTFS\" ] && [ -e \"$BACKUP_ROOTFS\" ]; then \"$BB\" mv \"$BACKUP_ROOTFS\" \"$ROOTFS\"; fi",
             "[ -x \"$BB\" ] || { echo OPENCHAMBER_BUSYBOX_MISSING >&2; exit 78; }",
@@ -366,22 +435,24 @@ final class UbuntuRootfsInstaller {
             "\"$BB\" chmod 1777 \"$TEMP_ROOTFS/tmp\"",
             "printf '%s\\n' 'version=" + VERSION + "' 'distribution=ubuntu' 'sha256=" + SHA256 + "' 'runtime_revision=" + OFFLINE_RUNTIME_REVISION + "' 'offline_bundle=1' > \"$TEMP_ROOTFS/" + READY_MARKER + "\"",
             "\"$BB\" chmod 0644 \"$TEMP_ROOTFS/" + READY_MARKER + "\"",
+            "[ -s \"$MOBILE_SERVER\" ] || { echo OPENCHAMBER_SERVER_ENTRY_MISSING >&2; exit 86; }",
+            "\"$BB\" cp \"$MOBILE_SERVER\" \"$TEMP_ROOTFS/opt/openchamber/mobile-server.mjs\" || { echo OPENCHAMBER_SERVER_ENTRY_COPY_FAILED >&2; exit 86; }",
+            "\"$BB\" chmod 0644 \"$TEMP_ROOTFS/opt/openchamber/mobile-server.mjs\"",
             "if [ -e \"$ROOTFS\" ]; then \"$BB\" mv \"$ROOTFS\" \"$BACKUP_ROOTFS\"; fi",
-            // Preserve the user's OpenChamber data directory when replacing an older runtime image.
-            "if [ -d \"$BACKUP_ROOTFS/home/openchamber/.openchamber\" ]; then",
-            "  if ! \"$BB\" mkdir -p \"$TEMP_ROOTFS/home/openchamber\" || ! \"$BB\" rm -rf \"$TEMP_ROOTFS/home/openchamber/.openchamber\" || ! \"$BB\" mv \"$BACKUP_ROOTFS/home/openchamber/.openchamber\" \"$TEMP_ROOTFS/home/openchamber/.openchamber\"; then",
-            "    \"$BB\" mv \"$BACKUP_ROOTFS\" \"$ROOTFS\" || true",
+            // Preserve persistent home data when replacing an older runtime image.
+            // Copying leaves $BACKUP_ROOTFS intact until $TEMP_ROOTFS is published.
+            "if [ -d \"$BACKUP_ROOTFS\" ]; then",
+            "  [ ! -L \"$BACKUP_ROOTFS\" ] && [ ! -L \"$TEMP_ROOTFS\" ] || { echo OPENCHAMBER_HOME_MIGRATION_FAILED >&2; exit 83; }",
+            "  if ! migrate_openchamber_home \"$BACKUP_ROOTFS/home/openchamber\" \"$TEMP_ROOTFS/home/openchamber\"; then",
+            "    echo OPENCHAMBER_HOME_MIGRATION_FAILED >&2",
+            "    \"$BB\" mv \"$BACKUP_ROOTFS\" \"$ROOTFS\" || exit 84",
             "    exit 83",
             "  fi",
             "fi",
             "if \"$BB\" mv \"$TEMP_ROOTFS\" \"$ROOTFS\"; then",
             "  \"$BB\" rm -rf \"$BACKUP_ROOTFS\"",
             "else",
-            "  \"$BB\" rm -rf \"$ROOTFS\"",
-            "  if [ -d \"$TEMP_ROOTFS/home/openchamber/.openchamber\" ] && [ -d \"$BACKUP_ROOTFS\" ]; then",
-            "    \"$BB\" mkdir -p \"$BACKUP_ROOTFS/home/openchamber\" || exit 84",
-            "    \"$BB\" mv \"$TEMP_ROOTFS/home/openchamber/.openchamber\" \"$BACKUP_ROOTFS/home/openchamber/.openchamber\" || exit 84",
-            "  fi",
+            "  \"$BB\" rm -rf \"$ROOTFS\" || true",
             "  if [ -e \"$BACKUP_ROOTFS\" ]; then \"$BB\" mv \"$BACKUP_ROOTFS\" \"$ROOTFS\" || exit 85; fi",
             "  exit 82",
             "fi"

@@ -36,7 +36,11 @@ public class UbuntuRuntimeProvisionerTest {
     }
 
     @Test
-    public void provisionsSystemToolsThenNodeBunThenDropsToAppUidForNpmInstall() {
+    public void provisionsSystemToolsThenNodeBunThenDropsToAppUidForNpmInstall() throws Exception {
+        String mobileServerScript = new String(
+            java.nio.file.Files.readAllBytes(new java.io.File("src/main/assets/local-runtime/mobile-server.mjs").toPath()),
+            java.nio.charset.StandardCharsets.UTF_8
+        );
         String script = UbuntuRuntimeProvisioner.buildProvisionScript(
             "/data/adb/ksu/bin/busybox",
             "/data/user/0/com.openchamber.app/files/local-linux/ubuntu-24.04.5/chroot/rootfs",
@@ -47,7 +51,8 @@ public class UbuntuRuntimeProvisionerTest {
             10234,
             10234,
             Arrays.asList(1015, 1028),
-            Arrays.asList("192.0.2.53", "2001:db8::53")
+            Arrays.asList("192.0.2.53", "2001:db8::53"),
+            mobileServerScript
         );
 
         assertTrue(script.contains("unshare -m --propagation private"));
@@ -127,7 +132,8 @@ public class UbuntuRuntimeProvisionerTest {
             10234,
             10234,
             Arrays.asList(1015, 1028),
-            Arrays.asList("192.0.2.53")
+            Arrays.asList("192.0.2.53"),
+            "// single-source asset"
         );
 
         assertTrue(script.contains("OPENCHAMBER_APT_UPDATE_FAILED"));
@@ -216,7 +222,8 @@ public class UbuntuRuntimeProvisionerTest {
     public void rejectsUnsafeRuntimePaths() {
         UbuntuRuntimeProvisioner.buildProvisionScript(
             "busybox", "/rootfs", "/workspace", "/storage/emulated/0",
-            "/cache/node.tar.xz", "/cache/bun.zip", 10234, 10234, Arrays.asList(1015, 1028), Arrays.asList("1.1.1.1")
+            "/cache/node.tar.xz", "/cache/bun.zip", 10234, 10234, Arrays.asList(1015, 1028), Arrays.asList("1.1.1.1"),
+            "// single-source asset"
         );
     }
 
@@ -224,7 +231,8 @@ public class UbuntuRuntimeProvisionerTest {
     public void rejectsRootOrSystemUidForAgentInstaller() {
         UbuntuRuntimeProvisioner.buildProvisionScript(
             "/data/adb/busybox", "/rootfs", "/workspace", "/storage/emulated/0",
-            "/cache/node.tar.xz", "/cache/bun.zip", 0, 0, Arrays.asList(1015, 1028), Arrays.asList("1.1.1.1")
+            "/cache/node.tar.xz", "/cache/bun.zip", 0, 0, Arrays.asList(1015, 1028), Arrays.asList("1.1.1.1"),
+            "// single-source asset"
         );
     }
 
@@ -240,7 +248,8 @@ public class UbuntuRuntimeProvisionerTest {
             10234,
             10234,
             Arrays.asList(1015, 1028),
-            Arrays.asList("192.0.2.53")
+            Arrays.asList("192.0.2.53"),
+            "// single-source asset"
         );
         String guestPath = "export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
         int aptPosition = script.indexOf("apt-get -o Dir::Etc::sourcelist=/tmp/openchamber-bootstrap.sources");
@@ -265,7 +274,8 @@ public class UbuntuRuntimeProvisionerTest {
             10234,
             10234,
             Arrays.asList(1015, 1028),
-            Arrays.asList("192.0.2.53")
+            Arrays.asList("192.0.2.53"),
+            "// single-source asset"
         );
 
         String cleanRootEnvironment =

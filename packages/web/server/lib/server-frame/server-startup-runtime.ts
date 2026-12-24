@@ -46,6 +46,33 @@ const messageSource = (value: unknown): value is { message?: unknown } =>
 const UNCAUGHT_STORM_LIMIT = 10;
 const UNCAUGHT_STORM_WINDOW_MS = 60_000;
 
+/**
+ * When the parent process dies, stdout/stderr pipes lose their reader. Node's
+ * console.* does NOT throw synchronously on EPIPE: it emits an async 'error'
+ * event on the stream. Without an 'error' listener, that event is rethrown as
+ * an uncaughtException, whose handler logs again -> another async 'error' ->
+ * an infinite recursion that spins at 100% CPU. Attaching no-op stream error
+ * listeners is the actual circuit breaker; safeDiagnosticLog is only a
+ * secondary guard for synchronous write failures. Normal logging is unchanged.
+ */
+const guardBrokenPipes = () => {
+  for (const stream of [process.stdout, process.stderr]) {
+    try {
+      stream?.on?.('error', () => {});
+    } catch {
+      // Streams may be unavailable or already destroyed in embedded hosts.
+    }
+  }
+};
+
+const safeDiagnosticLog = (...args: unknown[]) => {
+  try {
+    console.error(...args);
+  } catch {
+    // Secondary guard for synchronous write failures; async EPIPE is handled by guardBrokenPipes.
+  }
+};
+
 export const createServerStartupRuntime = (dependencies: ServerStartupDependencies) => {
   const {
     process,
@@ -181,6 +208,7 @@ export const createServerStartupRuntime = (dependencies: ServerStartupDependenci
   };
 
   const attachProcessHandlers = ({ attachSignals }: { attachSignals: boolean }) => {
+    guardBrokenPipes();
     if (attachSignals && !getSignalsAttached()) {
       const handleSignal = async () => {
         await gracefulShutdown();
@@ -195,20 +223,24 @@ export const createServerStartupRuntime = (dependencies: ServerStartupDependenci
     }
 
     process.on('unhandledRejection', (reason, promise) => {
-      console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+      safeDiagnosticLog('Unhandled Rejection at:', promise, 'reason:', reason);
     });
 
     const exceptionTimes: number[] = [];
     process.on('uncaughtException', (error) => {
-      console.error('Uncaught Exception:', error);
+      safeDiagnosticLog('Uncaught Exception:', error);
       const now = Date.now();
       exceptionTimes.push(now);
       while (exceptionTimes.length > 0 && now - (exceptionTimes[0] ?? Number.NaN) > UNCAUGHT_STORM_WINDOW_MS) {
         exceptionTimes.shift();
       }
       if (exceptionTimes.length > UNCAUGHT_STORM_LIMIT) {
-        console.error(`More than ${UNCAUGHT_STORM_LIMIT} uncaught exceptions within a minute; shutting down.`);
-        gracefulShutdown();
+        safeDiagnosticLog(`More than ${UNCAUGHT_STORM_LIMIT} uncaught exceptions within a minute; shutting down.`);
+        try {
+          gracefulShutdown();
+        } catch (shutdownError) {
+          safeDiagnosticLog('Graceful shutdown failed:', shutdownError);
+        }
       }
     });
   };

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { z } from 'zod';
 import type { Application, Request } from '../shared/http-contracts.js';
 
@@ -61,6 +63,24 @@ const publicHealthSchema = z.object({
   }).nullable().catch(null),
 });
 
+/**
+ * Capacitor's local server stages the per-launch challenge in a 0600 file so the token
+ * never enters process.env (which is inherited by OpenCode child processes). Other
+ * runtimes keep using the environment variable; if the file is missing, fall back to it.
+ */
+const readRuntimeChallenge = (): string | undefined => {
+  const dataDir = process.env.OPENCHAMBER_DATA_DIR;
+  if (dataDir) {
+    try {
+      const challenge = readFileSync(join(dataDir, '.health-challenge'), 'utf8').trim();
+      if (challenge) return challenge;
+    } catch {
+      // File-based challenge is unavailable; fall back to the environment.
+    }
+  }
+  return process.env.OPENCHAMBER_HEALTH_CHALLENGE;
+};
+
 export const registerHealthRoute = ({ app, getHealthSnapshot, resolveServerId, openchamberVersion, runtimeName, compatibility = {}, getCompatibility = () => compatibility, isLocalPeer }: HealthRouteDependencies) => {
   app.get('/health', async (req, res) => {
     const serverId = await resolveServerId();
@@ -76,7 +96,7 @@ export const registerHealthRoute = ({ app, getHealthSnapshot, resolveServerId, o
     };
     const snapshot = getHealthSnapshot();
     if (isLocalPeer(req)) {
-      const runtimeChallenge = process.env.OPENCHAMBER_HEALTH_CHALLENGE;
+      const runtimeChallenge = readRuntimeChallenge();
       if (runtimeChallenge) {
         res.setHeader('X-OpenChamber-Runtime-Challenge', runtimeChallenge);
       }

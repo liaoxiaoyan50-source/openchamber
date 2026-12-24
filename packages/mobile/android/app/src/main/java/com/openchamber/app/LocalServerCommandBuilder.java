@@ -109,8 +109,13 @@ final class LocalServerCommandBuilder {
             "[ -f \"$PASSWORD_FILE\" ] || { echo OPENCHAMBER_PASSWORD_FILE_MISSING >&2; exit 80; }",
             "[ -d \"$ANDROID_STORAGE\" ] || { echo OPENCHAMBER_SHARED_STORAGE_UNAVAILABLE >&2; exit 81; }",
             "[ -d \"$WORKSPACE\" ] || { echo OPENCHAMBER_WORKSPACE_UNAVAILABLE >&2; exit 82; }",
-            "PASSWORD=\"$(\"$BB\" cat \"$PASSWORD_FILE\")\"",
-            "[ -n \"$PASSWORD\" ] || { echo OPENCHAMBER_PASSWORD_EMPTY >&2; exit 83; }",
+            "[ -s \"$PASSWORD_FILE\" ] || { echo OPENCHAMBER_PASSWORD_EMPTY >&2; exit 83; }",
+            "\"$BB\" cat \"$PASSWORD_FILE\" > \"$ROOTFS/home/openchamber/.openchamber/.ui-password\" || { echo OPENCHAMBER_PASSWORD_STAGE_FAILED >&2; exit 83; }",
+            "\"$BB\" chown \"$APP_UID:$APP_GID\" \"$ROOTFS/home/openchamber/.openchamber/.ui-password\"",
+            "\"$BB\" chmod 0600 \"$ROOTFS/home/openchamber/.openchamber/.ui-password\"",
+            "printf '%s\\n' \"$HEALTH_CHALLENGE\" > \"$ROOTFS/home/openchamber/.openchamber/.health-challenge\" || { echo OPENCHAMBER_HEALTH_CHALLENGE_STAGE_FAILED >&2; exit 83; }",
+            "\"$BB\" chown \"$APP_UID:$APP_GID\" \"$ROOTFS/home/openchamber/.openchamber/.health-challenge\"",
+            "\"$BB\" chmod 0600 \"$ROOTFS/home/openchamber/.openchamber/.health-challenge\"",
             "\"$BB\" mkdir -p \"$ROOTFS/proc\" \"$ROOTFS/dev\" \"$ROOTFS/sys\" \"$ROOTFS/storage/emulated/0\" \"$ROOTFS/workspace\"",
             "[ ! -L \"$ROOTFS/sdcard\" ] || \"$BB\" rm -f \"$ROOTFS/sdcard\"",
             "\"$BB\" mkdir -p \"$ROOTFS/sdcard\"",
@@ -121,42 +126,11 @@ final class LocalServerCommandBuilder {
             "\"$BB\" mount -o bind \"$ANDROID_STORAGE\" \"$ROOTFS/sdcard\" || { echo OPENCHAMBER_MOUNT_SDCARD_FAILED >&2; exit 87; }",
             "\"$BB\" mount -o bind \"$WORKSPACE\" \"$ROOTFS/workspace\" || { echo OPENCHAMBER_MOUNT_WORKSPACE_FAILED >&2; exit 88; }",
             "echo OPENCHAMBER_SERVER_STAGE:launch_chroot >&2",
-            "exec \"$BB\" chroot \"$ROOTFS\" /usr/bin/setpriv --reuid \"$APP_UID\" --regid \"$APP_GID\" " + groupArguments + " --no-new-privs /usr/bin/env -i HOME=/home/openchamber USER=openchamber LOGNAME=openchamber SHELL=/bin/bash TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin OPENCHAMBER_HOST=127.0.0.1 OPENCHAMBER_RELAY_HOST=off OPENCHAMBER_OPENCODE_CWD=/workspace OPENCHAMBER_PORT=\"$PORT\" OPENCHAMBER_UI_PASSWORD=\"$PASSWORD\" OPENCHAMBER_HEALTH_CHALLENGE=\"$HEALTH_CHALLENGE\" OPENCHAMBER_DATA_DIR=/home/openchamber/.openchamber /opt/node/bin/node /opt/openchamber/mobile-server.mjs"
+            "exec \"$BB\" chroot \"$ROOTFS\" /usr/bin/setpriv --reuid \"$APP_UID\" --regid \"$APP_GID\" " + groupArguments + " --no-new-privs /usr/bin/env -i HOME=/home/openchamber USER=openchamber LOGNAME=openchamber SHELL=/bin/bash TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin OPENCHAMBER_HOST=127.0.0.1 OPENCHAMBER_RELAY_HOST=off OPENCHAMBER_OPENCODE_CWD=/workspace OPENCHAMBER_PORT=\"$PORT\" OPENCHAMBER_DATA_DIR=/home/openchamber/.openchamber /opt/node/bin/node /opt/openchamber/mobile-server.mjs"
         );
         String serverCommand = busybox + " unshare -m --propagation private "
             + busybox + " ash -c " + LinuxChrootCommandBuilder.shellQuote(inner);
         return RootCommandProcessGroup.wrapCommand(busyboxPath, processGroupFilePath, serverCommand);
-    }
-
-    static String serverEntryScript() {
-        return ShellStrings.joinLines(
-            "console.error('OPENCHAMBER_SERVER_STAGE:node_entry');",
-            "const port = Number(process.env.OPENCHAMBER_PORT || '" + PORT + "');",
-            "const password = process.env.OPENCHAMBER_UI_PASSWORD;",
-            "delete process.env.OPENCHAMBER_UI_PASSWORD;",
-            "if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local server port');",
-            "if (!password) throw new Error('Missing local UI password');",
-            "process.chdir('/workspace');",
-            "const { startWebUiServer } = await import('@openchamber/web/server/index.js');",
-            "console.error('OPENCHAMBER_SERVER_STAGE:module_loaded');",
-            "const handle = await startWebUiServer({",
-            "  port,",
-            "  host: '127.0.0.1',",
-            "  uiPassword: password,",
-            "  attachSignals: false,",
-            "  exitOnShutdown: false,",
-            "});",
-            "console.error('OPENCHAMBER_SERVER_STAGE:server_started');",
-            "let stopping = false;",
-            "const stop = async () => {",
-            "  if (stopping) return;",
-            "  stopping = true;",
-            "  try { await handle.stop({ exitProcess: false }); } finally { process.exit(0); }",
-            "};",
-            "process.once('SIGTERM', () => { void stop(); });",
-            "process.once('SIGINT', () => { void stop(); });",
-            "console.log('OPENCHAMBER_LOCAL_SERVER_READY');"
-        );
     }
 
     static String resolverFileContent(java.util.List<String> dnsServers) {

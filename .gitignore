@@ -52,6 +52,9 @@ build/
 # Built webview assets (generated during build)
 src/main/resources/webview/
 
+# Generated APK-embedded offline Ubuntu runtime image (built by CI)
+packages/mobile/android/app/src/main/assets/offline-runtime/
+
 # IDE
 *.iml
 *.ipr

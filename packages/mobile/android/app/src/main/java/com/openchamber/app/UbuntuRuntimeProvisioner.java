@@ -208,6 +208,15 @@ final class UbuntuRuntimeProvisioner {
                 );
             }
 
+            String mobileServerScript;
+            try (java.io.InputStream asset = context.getAssets().open(UbuntuRootfsInstaller.MOBILE_SERVER_ASSET)) {
+                mobileServerScript = UbuntuRootfsInstaller.readAsset(
+                    asset, UbuntuRootfsInstaller.MAX_MOBILE_SERVER_BYTES
+                );
+            } catch (java.io.IOException missingEntry) {
+                return new Result(Status.INSTALL_FAILED, null, 0L, -1, false,
+                    "The APK does not contain the local server entry asset");
+            }
             String script = buildProvisionScript(
                 busyboxPath,
                 rootfs.getAbsolutePath(),
@@ -218,7 +227,8 @@ final class UbuntuRuntimeProvisioner {
                 appUid,
                 appGid,
                 supplementaryGroups,
-                dnsServers
+                dnsServers,
+                mobileServerScript
             );
             reportProgress(progress, "starting_provision", "Preparing Ubuntu packages", 0L, -1L, 0L);
             File processGroupFile = RootCommandProcessGroup.markerFile(context, "ubuntu-runtime-provision.pgid");
@@ -447,7 +457,8 @@ final class UbuntuRuntimeProvisioner {
         int appUid,
         int appGid,
         List<Integer> supplementaryGroups,
-        List<String> dnsServers
+        List<String> dnsServers,
+        String mobileServerScript
     ) {
         requireAbsoluteSafePath("busyboxPath", busyboxPath);
         requireAbsoluteSafePath("rootfsPath", rootfsPath);
@@ -535,7 +546,7 @@ final class UbuntuRuntimeProvisioner {
             "/bin/sh -c " + shellQuote("echo OPENCHAMBER_STAGE:npm_install; cd /opt/openchamber && npm install --omit=dev --no-audit --no-fund --prefer-offline --foreground-scripts @openchamber/web@" + OPENCHAMBER_VERSION)
         );
 
-        String mobileServerScript = shellQuote(LocalServerCommandBuilder.serverEntryScript());
+        String quotedMobileServerScript = shellQuote(mobileServerScript);
         String guestVerify = ShellStrings.joinLines(
             "set -eu",
             "echo OPENCHAMBER_STAGE:verify_runtime",
@@ -553,7 +564,7 @@ final class UbuntuRuntimeProvisioner {
             "[ -s /opt/openchamber/node_modules/@openchamber/web/build/opencode-server/assets/manifest.json ] || { echo OPENCHAMBER_ENGINE_ASSETS_MISSING >&2; exit 97; }",
             "echo OPENCHAMBER_STAGE:verify_pty",
             "cd /opt/openchamber && node -e 'const pty = require(\"node-pty\"); const child = pty.spawn(\"/bin/sh\", [\"-lc\", \"printf OPENCHAMBER_PTY_OK\"], { name: \"xterm-256color\", cols: 80, rows: 24, cwd: \"/workspace\", env: process.env }); let output = \"\"; let done = false; const timer = setTimeout(() => { if (!done) { child.kill(); process.exit(1); } }, 10000); timer.unref(); child.onData((value) => { output += value; }); child.onExit(({ exitCode }) => { done = true; clearTimeout(timer); if (exitCode !== 0 || !output.includes(\"OPENCHAMBER_PTY_OK\")) process.exit(1); });' || { echo OPENCHAMBER_PTY_VERIFY_FAILED >&2; exit 96; }",
-            "printf '%s' " + mobileServerScript + " > /opt/openchamber/mobile-server.mjs",
+            "printf '%s' " + quotedMobileServerScript + " > /opt/openchamber/mobile-server.mjs",
             "chown " + appUid + ":" + appGid + " /opt/openchamber/mobile-server.mjs",
             "chmod 0644 /opt/openchamber/mobile-server.mjs",
             "[ -s /opt/openchamber/mobile-server.mjs ] || { echo OPENCHAMBER_SERVER_ENTRY_MISSING >&2; exit 95; }",
