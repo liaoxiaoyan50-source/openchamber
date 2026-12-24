@@ -24,8 +24,18 @@ final class LocalServerCredentialStore {
         return new File(credentialDirectory(context), "ui-password");
     }
 
+    /**
+     * Shared marker path visible to both the app and the Root shell.
+     *
+     * KernelSU isolates /data/data/<package> inside `su` mount namespaces (the app data
+     * appears as an empty directory), so writing server.pgid under getNoBackupFilesDir()
+     * silently landed in the KSU overlay instead of the app's storage. /data/local/tmp
+     * is visible on both sides; the per-UID directory and bootId/startTicks identity
+     * checks keep the marker scoped and unforgeable by other apps.
+     */
     static File processGroupFile(Context context) {
-        return new File(credentialDirectory(context), "server.pgid");
+        int uid = AndroidAppIdentity.uid();
+        return new File("/data/local/tmp/openchamber-local-linux-" + uid, "server.pgid");
     }
 
     static synchronized String getOrCreate(Context context) throws IOException {

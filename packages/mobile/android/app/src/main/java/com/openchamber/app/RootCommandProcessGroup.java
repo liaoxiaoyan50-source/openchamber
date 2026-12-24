@@ -42,7 +42,8 @@ final class RootCommandProcessGroup {
             "START_TICKS=$1",
             "BOOT_ID=\"$(\"$BB\" cat /proc/sys/kernel/random/boot_id)\"",
             "[ -n \"$START_TICKS\" ] && [ -n \"$BOOT_ID\" ]",
-            "printf '%s %s %s\\n' \"$$\" \"$START_TICKS\" \"$BOOT_ID\" > \"$PID_FILE\"",
+            "\"$BB\" mkdir -p \"${PID_FILE%/*}\"",
+            "printf '%s %s %s\\n' \"$$\" \"$START_TICKS\" \"$BOOT_ID\" > \"$PID_FILE\" || { echo OPENCHAMBER_PGID_MARKER_WRITE_FAILED >&2; exit 90; }",
             "\"$BB\" chmod 0644 \"$PID_FILE\"",
             "exec " + command
         );

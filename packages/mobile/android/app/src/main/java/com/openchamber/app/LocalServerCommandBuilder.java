@@ -106,8 +106,6 @@ final class LocalServerCommandBuilder {
             "\"$BB\" mkdir -p \"$ROOTFS/root/.openchamber\"",
             "\"$BB\" cat \"$PASSWORD_FILE\" > \"$ROOTFS/root/.openchamber/.ui-password\" || { echo OPENCHAMBER_PASSWORD_STAGE_FAILED >&2; exit 83; }",
             "\"$BB\" chmod 0600 \"$ROOTFS/root/.openchamber/.ui-password\"",
-            "printf '%s\\n' \"$HEALTH_CHALLENGE\" > \"$ROOTFS/root/.openchamber/.health-challenge\" || { echo OPENCHAMBER_HEALTH_CHALLENGE_STAGE_FAILED >&2; exit 83; }",
-            "\"$BB\" chmod 0600 \"$ROOTFS/root/.openchamber/.health-challenge\"",
             "\"$BB\" mkdir -p \"$ROOTFS/proc\" \"$ROOTFS/dev\" \"$ROOTFS/sys\" \"$ROOTFS/storage/emulated/0\" \"$ROOTFS/workspace\"",
             "[ ! -L \"$ROOTFS/sdcard\" ] || \"$BB\" rm -f \"$ROOTFS/sdcard\"",
             "\"$BB\" mkdir -p \"$ROOTFS/sdcard\"",
@@ -118,7 +116,7 @@ final class LocalServerCommandBuilder {
             "\"$BB\" mount -o bind \"$ANDROID_STORAGE\" \"$ROOTFS/sdcard\" || { echo OPENCHAMBER_MOUNT_SDCARD_FAILED >&2; exit 87; }",
             "\"$BB\" mount -o bind \"$WORKSPACE\" \"$ROOTFS/workspace\" || { echo OPENCHAMBER_MOUNT_WORKSPACE_FAILED >&2; exit 88; }",
             "echo OPENCHAMBER_SERVER_STAGE:launch_chroot >&2",
-            "exec \"$BB\" chroot \"$ROOTFS\" /usr/bin/env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin OPENCHAMBER_HOST=127.0.0.1 OPENCHAMBER_RELAY_HOST=off OPENCHAMBER_OPENCODE_CWD=/workspace OPENCHAMBER_PORT=\"$PORT\" OPENCHAMBER_DATA_DIR=/root/.openchamber /opt/node/bin/node /opt/openchamber/mobile-server.mjs"
+            "exec \"$BB\" chroot \"$ROOTFS\" /usr/bin/env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin OPENCHAMBER_HOST=127.0.0.1 OPENCHAMBER_RELAY_HOST=off OPENCHAMBER_OPENCODE_CWD=/workspace OPENCHAMBER_PORT=\"$PORT\" OPENCHAMBER_HEALTH_CHALLENGE=\"$HEALTH_CHALLENGE\" OPENCHAMBER_DATA_DIR=/root/.openchamber /opt/node/bin/node /opt/openchamber/mobile-server.mjs"
         );
         String serverCommand = busybox + " unshare -m --propagation private "
             + busybox + " ash -c " + LinuxChrootCommandBuilder.shellQuote(inner);

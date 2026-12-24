@@ -52,8 +52,10 @@ public class LocalServerCommandBuilderTest {
         assertFalse(command.contains("--no-new-privs"));
         assertFalse(command.contains("chmod 0777"));
         assertFalse(command.contains("OPENCHAMBER_UI_PASSWORD="));
-        assertFalse(command.contains("OPENCHAMBER_HEALTH_CHALLENGE="));
-        assertTrue(command.contains("\"$ROOTFS/root/.openchamber/.health-challenge\""));
+        // The challenge travels as a per-process env var so a concurrent failed launch
+        // cannot overwrite the challenge of a live server.
+        assertTrue(command.contains("OPENCHAMBER_HEALTH_CHALLENGE=\"$HEALTH_CHALLENGE\""));
+        assertFalse(command.contains(".health-challenge"));
     }
 
     @Test
