@@ -374,16 +374,6 @@ public class LocalServerProcessGroupCommandBuilderTest {
         }
     }
 
-    private static void writeCmdline(File proc, int pid, File rootfs, String cmdline) throws Exception {
-        File dir = new File(proc, Integer.toString(pid));
-        assertTrue(dir.isDirectory() || dir.mkdirs());
-        try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(dir, "cmdline"))) {
-            out.write(cmdline.getBytes("UTF-8"));
-        }
-        java.nio.file.Path link = new File(dir, "root").toPath();
-        try { Files.delete(link); } catch (java.io.IOException ignored) { }
-        Files.createSymbolicLink(link, rootfs.toPath());
-    }
 
     private static String createBusyboxShim(File root, String bootId) throws Exception {
         File shim = new File(root, "busybox-shim");
