@@ -62,7 +62,9 @@ public class RuntimeDiagnosticsTest {
                 File archive = new File(directory,
                     "openchamber-runtime-diagnostics-20261224-000000-" + String.format("%03d", index) + ".zip");
                 assertTrue(archive.createNewFile());
-                assertTrue(archive.setLastModified(1_700_000_000_000L + index * 86_400_000L));
+                // Same mtime on every fixture makes the tie-breaker (name descending) deterministic
+            // across filesystems with coarse mtime granularity.
+            assertTrue(archive.setLastModified(1_700_000_000_000L));
             }
             File unrelated = new File(directory, "keep-me.txt");
             assertTrue(unrelated.createNewFile());
