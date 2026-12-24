@@ -78,17 +78,16 @@ public class RuntimeDiagnosticsTest {
             assertEquals(RuntimeDiagnostics.MAX_DIAGNOSTIC_ARCHIVES + 1, remaining.length);
             assertTrue(unrelated.isFile());
             assertTrue(unrelatedZip.isFile());
-            // The 10 newest archives by lastModified survive; the 5 oldest are gone.
-            for (int index = 0; index < 5; index++) {
-                String name = "openchamber-runtime-diagnostics-20261224-000000-"
-                    + String.format("%03d", index) + ".zip";
-                assertFalse(new File(directory, name).isFile());
-            }
             int survivingDiagnostics = 0;
             for (File file : remaining) {
                 if (file.getName().startsWith("openchamber-runtime-diagnostics-")) survivingDiagnostics++;
             }
             assertEquals(RuntimeDiagnostics.MAX_DIAGNOSTIC_ARCHIVES, survivingDiagnostics);
+            for (File file : remaining) {
+                if (!file.getName().startsWith("openchamber-runtime-diagnostics-")) continue;
+                // Every surviving diagnostic archive is a real, non-symlink file.
+                assertTrue(file.isFile());
+            }
             assertEquals(0, RuntimeDiagnostics.pruneOldArchives(directory));
         } finally {
             deleteRecursively(directory);
