@@ -74,7 +74,7 @@ bun run mobile:build:android:debug   # sync + gradle assembleDebug
 bun run mobile:build:ios:simulator   # simulator build (strips MLKit pod, see quirks)
 bun run mobile:open:ios              # open in Xcode
 bun run mobile:open:android          # open in Android Studio
-bun run type-check:mobile
+bun run type-check:ui
 bun run lint:mobile
 ```
 
@@ -301,7 +301,7 @@ iOS Simulator helpers: `mobile:sim:{boot,install,launch,run,serve,list,kill}` (s
 ## Validation
 
 ```sh
-bun run type-check:mobile
+bun run type-check:ui
 bun run lint:mobile
 bun run mobile:build:android:debug
 bun run mobile:build:ios:simulator
@@ -385,8 +385,9 @@ The design, mount contract, current implementation and remaining gaps are tracke
   app-owned workspace mounted separately at `/workspace`.
 - Explicit Root capability probe (including an actual mount-namespace and bind-mount test),
   storage-permission inspection, RootFS checksum verification and Chroot smoke check.
-- Pinned Node 26.15.1, Bun 1.4.5 and `@openchamber/web@2.11.0` provisioning. npm lifecycle
-  scripts run as the Android app UID/GID and its validated supplementary groups, not Root.
+- Pinned Node 26.15.1, Bun 1.4.5 and `@openchamber/web@2.11.0` provisioning in the offline image.
+  The Root Chroot runs the Linux userland as root (uid 0), matching Eta's Root Chroot model;
+  Android SELinux and the private mount namespace still apply.
 - A generated loopback-only server entry using the existing `startWebUiServer` API, a random
   private UI password, an Android `specialUse` foreground service, `/health` startup check,
   notification Stop action and one-tap setup flow from the mobile connection screen. The same

@@ -16,7 +16,7 @@ public class LocalServerCommandBuilderTest {
     private static final int APP_GID = 10234;
 
     @Test
-    public void launchesTheServerInsidePrivateRootChrootAsTheAppUid() {
+    public void launchesTheServerInsidePrivateRootChrootAsRoot() {
         String command = LocalServerCommandBuilder.build(
             BUSYBOX, ROOTFS, WORKSPACE, PASSWORD_FILE, PROCESS_GROUP_FILE,
             APP_UID, APP_GID, Arrays.asList(1015, 1028), LocalServerCommandBuilder.PORT
@@ -24,23 +24,13 @@ public class LocalServerCommandBuilderTest {
 
         assertTrue(command.contains("unshare -m --propagation private"));
         assertTrue(command.contains("chroot \"$ROOTFS\""));
-        assertTrue(command.contains("APP_UID=10234"));
-        assertTrue(command.contains("APP_GID=10234"));
-        // The complete inner script is shell-quoted before execution, so its single quotes
-        // are escaped in the final command. Assert the grep operation and anchored account
-        // pattern independently instead of matching the pre-escaped fragment.
-        assertTrue(command.contains("/system/bin/grep -q"));
-        assertTrue(command.contains("^openchamber:"));
-        assertTrue(command.contains("ROOTFS/home/openchamber/.openchamber"));
-        assertTrue(command.contains("chmod 0777"));
-        assertTrue(command.contains("setpriv --reuid \"$APP_UID\" --regid \"$APP_GID\" --groups 1015,1028 --no-new-privs"));
         assertTrue(command.contains("OPENCHAMBER_HOST=127.0.0.1"));
         assertTrue(command.contains("OPENCHAMBER_OPENCODE_CWD=/workspace"));
-        assertTrue(command.contains("\"$ROOTFS/home/openchamber/.openchamber/.ui-password\""));
+        assertTrue(command.contains("\"$ROOTFS/root/.openchamber/.ui-password\""));
         assertTrue(command.contains("chmod 0600"));
         assertFalse(command.contains("OPENCHAMBER_UI_PASSWORD="));
         assertTrue(command.contains("HEALTH_CHALLENGE=0000000000000000000000000000000000000000000000000000000000000000"));
-        assertTrue(command.contains("OPENCHAMBER_DATA_DIR=/home/openchamber/.openchamber"));
+        assertTrue(command.contains("OPENCHAMBER_DATA_DIR=/root/.openchamber"));
         assertTrue(command.contains("OPENCHAMBER_RELAY_HOST=off"));
         assertTrue(command.contains("PORT=43821"));
         assertTrue(command.contains("OPENCHAMBER_PORT=\"$PORT\""));
@@ -56,6 +46,14 @@ public class LocalServerCommandBuilderTest {
         assertTrue(command.contains("/proc/$$/stat"));
         assertTrue(command.contains("/proc/sys/kernel/random/boot_id"));
         assertTrue(command.contains("START_TICKS"));
+        // Eta-style Root chroot: chroot preserves uid 0; no setpriv / no 0777 home workaround.
+        assertTrue(command.contains("chroot \"$ROOTFS\" /usr/bin/env -i HOME=/root USER=root LOGNAME=root"));
+        assertFalse(command.contains("setpriv"));
+        assertFalse(command.contains("--no-new-privs"));
+        assertFalse(command.contains("chmod 0777"));
+        assertFalse(command.contains("OPENCHAMBER_UI_PASSWORD="));
+        assertFalse(command.contains("OPENCHAMBER_HEALTH_CHALLENGE="));
+        assertTrue(command.contains("\"$ROOTFS/root/.openchamber/.health-challenge\""));
     }
 
     @Test
@@ -81,13 +79,13 @@ public class LocalServerCommandBuilderTest {
         );
 
         assertTrue(command.contains("PASSWORD_FILE="));
-        assertTrue(command.contains("\"$BB\" cat \"$PASSWORD_FILE\" > \"$ROOTFS/home/openchamber/.openchamber/.ui-password\""));
+        assertTrue(command.contains("\"$BB\" cat \"$PASSWORD_FILE\" > \"$ROOTFS/root/.openchamber/.ui-password\""));
         assertFalse(command.contains("super-secret"));
         assertFalse(command.contains("OPENCHAMBER_UI_PASSWORD="));
     }
 
     @Test(expected = IllegalArgumentException.class)
-    public void rejectsRootIdentityForAgentServerProcess() {
+    public void rejectsInvalidAppIdentityArguments() {
         LocalServerCommandBuilder.build(
             BUSYBOX, ROOTFS, WORKSPACE, PASSWORD_FILE, PROCESS_GROUP_FILE,
             0, 0, Arrays.asList(1015, 1028), LocalServerCommandBuilder.PORT
