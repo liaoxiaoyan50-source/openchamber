@@ -6,6 +6,12 @@ These scripts own desktop asset staging, Electron bundling and native-module rep
 
 ## Invariants
 
+- The web build carries both patched Windows terminal addons. Electron keeps
+  the target's `conpty.node` unpacked and excludes stock copies. The package
+  check verifies its PE architecture and digest. The desktop smoke workflow
+  starts a real terminal with the installed executable on each Windows CPU.
+  The managed OpenCode server has its own separate `@lydell/node-pty`.
+
 - The macOS vibrancy addon uses the Node-API headers from the build Node
   installation. `afterPack` compiles for the target architecture into Resources
   before signing. Development loads its separate build from `.cache`.
@@ -26,7 +32,7 @@ These scripts own desktop asset staging, Electron bundling and native-module rep
   TypeScript stack-trace mapping enabled and keep the same server layout as the CLI.
 
 - Local packaging rebuilds the SDK before bundling the web server because the server imports its built exports. Linux and Windows release and Canary jobs restore the verified web build after installation and use the SDK that their own postinstall built. Asset-copy failure removes partially staged output so a later package cannot consume it.
-- `early-startup.mjs` remains a shared runtime import of both main bundles. Inlining it gives entry and main separate handoff slots. The web server and native dependencies remain external: inlining the server can promote bun-pty's guarded dynamic import into a load-time `bun:ffi` import that Node cannot resolve.
+- `early-startup.mjs` and `linux-window-blur-start.mjs` remain shared runtime imports of the main bundles. Inlining them gives entry and main separate handoff slots, and the start failure and log lines recorded before main loads never reach it. The web server and native dependencies remain external: inlining the server can promote bun-pty's guarded dynamic import into a load-time `bun:ffi` import that Node cannot resolve.
 - Canary and Stable keep the same app identity, installation, profile, and protocol handler so updates replace each other. Channel-specific icon paths remain complete when the release configuration gains another icon.
 - macOS executable UUIDs derive from appId and remain stable across versions so Local Network consent survives updates. Rewriting the UUID precedes signing. ARM64 receives an ad-hoc signature after the rewrite so unsigned builds launch; x64 runs unsigned and its unsigned Electron framework prevents the same codesign operation.
 - macOS icon assets for old and new OS versions come from the same icon document and the selected channel's directory.
@@ -47,6 +53,12 @@ These scripts own desktop asset staging, Electron bundling and native-module rep
 - SignPath signs only app-owned executables. The two signing requests bracket the app build and installer build; upstream binaries keep their upstream signatures. The second pass reuses the unpacked app because the signed executable contains its ASAR hash. The sign hook swaps the uninstaller at the point between NSIS generation and embedding.
 
 ## Decisions
+
+### Why local macOS builds prefer Apple Development
+
+macOS can tie privacy grants to the exact bytes of an ad-hoc build. Local builds select a valid Apple Development identity by fingerprint so changed builds satisfy the same signing requirement. Without one they use ad-hoc signing. Neither needs notarization. CI and explicit signing settings keep their own selection.
+
+Local signing passes `timestamp=none` because the default makes a network request for each signed file, including Electron locale packs. The signing requirement macOS uses for privacy grants stays the same.
 
 ### Why release builds reuse only the portable web output
 

@@ -5,7 +5,7 @@ import { scrollTabsWithWheel } from '@/components/ui/tab-strip-wheel';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo, getEffectiveShortcutPrefix, UNASSIGNED_SHORTCUT } from '@/lib/shortcuts';
 import { collectSessionAndAncestorIds, useSessionTurnActivity } from '@/sync/global-session-status';
 import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
-import { useWaitingBlink } from '@/hooks/useDurationTicker';
+import { PendingRequestIcon } from '@/components/session/PendingRequestIcon';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import {
   DndContext,
@@ -44,6 +44,7 @@ import { toggleSessionRead } from '@/components/session/sessionReadActions';
 import { openSessionInSidePanel } from '@/components/session/sessionSidePanel';
 import { useGlobalSessionsStore, resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
+import { useWithoutPendingRemovals } from '@/sync/session-optimistic-edits';
 import { useSessionDraftsStore } from '@/stores/useSessionDraftsStore';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useSessionMarkedUnread, useSessionUnread } from '@/sync/session-unread';
@@ -67,21 +68,16 @@ export type SessionTabMenuArgs = {
   components: SessionMenuSlots;
 };
 
-const SessionTabTitle: React.FC<{ waiting: boolean; className: string; children: React.ReactNode }> = ({ waiting, className, children }) => (
-  <div className={cn(className, useWaitingBlink(waiting))}>{children}</div>
-);
-
 const PendingRequestMark: React.FC<{ kind: 'permission' | 'form' }> = ({ kind }) => {
   const { t } = useI18n();
-  const blink = useWaitingBlink(true);
   return (
     <span
-      className={cn('ms-1.5 inline-flex shrink-0 items-center text-status-warning', blink)}
+      className="ms-1.5 inline-flex shrink-0 items-center text-status-warning"
       aria-label={t(kind === 'permission'
         ? 'sessions.sidebar.session.status.permissionRequired'
         : 'sessions.sidebar.session.status.questionPending')}
     >
-      <Icon name={kind === 'permission' ? 'shield' : 'question'} className="size-3" />
+      <PendingRequestIcon kind={kind} />
     </span>
   );
 };
@@ -224,8 +220,7 @@ const SessionTabItem: React.FC<{
                     {leadAvatar ? (
                       <LeadAvatarIcon sessionId={tab.id} avatar={leadAvatar} className="me-1 size-3 shrink-0" role="img" aria-hidden={false} aria-label={t('sessions.sidebar.session.leadMark')} />
                     ) : null}
-                    <SessionTabTitle
-                      waiting={pendingRequest !== null && !suppressControls}
+                    <div
                       className={cn(
                         'min-w-0 flex-1 overflow-hidden whitespace-nowrap',
                         !suppressControls && 'session-tab-title',
@@ -237,7 +232,7 @@ const SessionTabItem: React.FC<{
                           <span dir="auto" className="block max-w-full oc-ui-start-align text-[0.8125rem] font-medium leading-4">{title}</span>
                         </div>
                       )}
-                    </SessionTabTitle>
+                    </div>
                     {isAiRenaming ? (
                       <Icon name="loader-4" className="ms-1.5 size-3 shrink-0 animate-spin text-primary" aria-label={t('sessions.aiRename.generating')} />
                     ) : pendingRequest ? (
@@ -279,7 +274,7 @@ export const SessionTabsStrip: React.FC<{
 
   const currentSessionId = useSessionUIStore((state) => state.currentSessionId);
   const setCurrentSession = useSessionUIStore((state) => state.setCurrentSession);
-  const activeSessions = useGlobalSessionsStore((state) => state.activeSessions);
+  const activeSessions = useWithoutPendingRemovals(useGlobalSessionsStore((state) => state.activeSessions));
 
   const perWorkspace = useUIStore((state) => state.sessionTabsPerWorkspace);
   const enterScope = useSessionTabsStore((state) => state.enterScope);

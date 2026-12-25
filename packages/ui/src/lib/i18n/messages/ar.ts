@@ -1,3 +1,4 @@
+import { tourI18n } from './tour.i18n';
 import type { I18nKey } from './en';
 import { settingsDict } from './ar.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
@@ -29,6 +30,7 @@ import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
+import { windowTransparencyFailureI18n } from './window-transparency-failure.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
@@ -41,6 +43,7 @@ import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
 import { machineUsageI18n } from './machine-usage.i18n';
 import { openCodeProxyI18n } from './opencode-proxy.i18n';
 import { workStatusAccountsI18n } from './work-status-accounts.i18n';
+import { workStatusLayoutI18n } from './work-status-layout.i18n';
 import { compactionSettingsI18n } from './compaction-settings.i18n';
 import { usageAccountSourceI18n } from './usage-account-source.i18n';
 import { heapSnapshotI18n } from './heap-snapshot.i18n';
@@ -71,6 +74,7 @@ import { sidebarSectionsI18n } from './sidebar-sections.i18n';
 import { worktreeArchiveI18n } from './worktree-archive.i18n';
 import { operatorChildrenI18n } from './operator-children.i18n';
 import { leadI18n } from './lead.i18n';
+import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
 import { overviewI18n } from './overview.i18n';
@@ -693,6 +697,7 @@ export const dict: Record<I18nKey, string> = {
   'sessions.sidebar.activity.chatsEmpty': 'لا توجد محادثات بعد.',
   'sessions.sidebar.timeline.noSessionsYet': 'لا توجد جلسات بعد',
   'chat.chatInput.chooseProject': 'اختر مشروعًا',
+  'chat.chatInput.noProject': 'بدون مشروع',
   'sessions.sidebar.header.projectDisplay.label': 'إظهار المشاريع',
   'sessions.sidebar.header.projectDisplay.all': 'كل المشاريع',
   'sessions.sidebar.header.listGrouping.label': 'الجلسات',
@@ -870,8 +875,6 @@ export const dict: Record<I18nKey, string> = {
   'sessions.sidebar.dialogs.deleteFolder.withManySubfolders': "سيتم حذف \"{folderName}\" مع {count} مجلدات فرعية. لن تُحذف الجلسات الموجودة فيه.",
   'sessions.sidebar.dialogs.deleteFolder.withContentsNoSubfolders': "سيتم حذف \"{folderName}\". لن تُحذف الجلسات الموجودة فيه.",
   'sessions.sidebar.dialogs.deleteFolder.single': "سيتم حذف \"{folderName}\" نهائيًا.",
-  'sessions.sidebar.dialogs.deleteResult.singleFailedToDelete': 'تعذّر حذف {count} جلسة.',
-  'sessions.sidebar.dialogs.deleteResult.manyFailedToDelete': 'تعذّر حذف {count} جلسات.',
   'sessions.sidebar.dialogs.deleteResult.removedFromDate': 'تمت إزالة كل الجلسات من {dateLabel}.',
   'sessions.sidebar.dialogs.deleteResult.tryAgain': 'يُرجى المحاولة مجددًا بعد قليل.',
   'sessions.sidebar.dialogs.worktreeDelete.descriptionNoLinked': 'سيؤدي هذا إلى إزالة شجرة العمل المحددة.',
@@ -894,6 +897,7 @@ export const dict: Record<I18nKey, string> = {
   'sessions.sidebar.session.unshare.error': 'تعذّر إلغاء مشاركة الجلسة',
   'sessions.sidebar.session.delete.success': 'تم حذف الجلسة',
   'sessions.sidebar.session.delete.error': 'تعذّر حذف الجلسة',
+  'sessions.sidebar.session.delete.undo': 'تراجع',
   'sessions.sidebar.session.archive.success': 'تمت أرشفة الجلسة',
   'sessions.sidebar.session.archive.undo': 'تراجع',
   'sessions.sidebar.session.archive.error': 'تعذّرت أرشفة الجلسة',
@@ -949,7 +953,6 @@ export const dict: Record<I18nKey, string> = {
   'sessions.sidebar.folderItem.deleteArchivedInFolderAria': 'حذف الجلسات المؤرشفة في المجلد {folderName}',
   'sessions.sidebar.folderItem.deleteFolderAria': 'حذف المجلد {folderName}',
   'sessions.sidebar.folderItem.emptyFolder': 'مجلد فارغ',
-  'sessions.sidebar.sessionDialogs.ok': 'موافق',
   'sessions.sidebar.sessionDialogs.linkedSessionSingle': 'جلسة مرتبطة',
   'sessions.sidebar.sessionDialogs.linkedSessionPlural': 'جلسات مرتبطة',
   'sessions.sidebar.sessionDialogs.delete.note': 'تبقى مجلدات أشجار العمل كما هي. ستُزال أيضًا الجلسات الفرعية المرتبطة بالجلسات المحددة.',
@@ -1174,6 +1177,7 @@ export const dict: Record<I18nKey, string> = {
   'gitView.history.renderDiffAnyway': 'العرض على أي حال',
   'gitView.history.title': 'السجل',
   'gitView.history.refresh': 'تحديث',
+  'gitView.list.title': 'قائمة',
   'gitView.graph.title': 'الرسم البياني',
   'gitView.integrate.checking': 'جارٍ التحقق…',
   'gitView.integrate.cherryPickAbortedToast': 'أُلغي الانتقاء (cherry-pick)',
@@ -2649,7 +2653,9 @@ export const dict: Record<I18nKey, string> = {
   'chat.questionCard.noLongerPending': 'لم يعد هذا السؤال بانتظار رد.',
   'chat.questionCard.tryAgain': 'حاول مرة أخرى بعد قليل.',
   'chat.textSelection.toast.noProject': 'لم يتم العثور على مشروع لهذه الجلسة',
+  'chat.textSelection.toast.remoteNotesUnavailable': 'لا يوجد هنا مشروع مطابق لحفظ هذه الملاحظة فيه',
   'chat.textSelection.toast.addToNotesFailed': 'تعذّرت الإضافة إلى الملاحظات',
+  'chat.textSelection.toast.addToNotesTooLong': 'التحديد أطول من {limit} حرف. حدّد نصًا أقصر.',
   'chat.textSelection.toast.addToNotesSuccess': 'تمت إضافة النص المحدد إلى الملاحظات',
   'chat.textSelection.toast.addToNotesSummaryFailed': 'تعذّر تلخيص التحديد، فأُضيف النص المحدد إلى الملاحظات',
   'chat.textSelection.actions.read': 'قراءة',
@@ -2718,6 +2724,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.messageBody.tts.stopSpeaking': 'إيقاف القراءة',
   'chat.messageBody.tts.readAloud': 'القراءة بصوت عالٍ',
   'chat.messageBody.tts.readAloudWithProvider': 'القراءة بصوت عالٍ (صوت {provider})',
+  'chat.messageBody.tts.nothingToRead': 'لا يوجد ما يُقرأ بصوت عالٍ. تُتخطّى كتل الشيفرة والروابط.',
   'planView.tts.readAloud': 'قراءة الخطة بصوت عالٍ',
   'planView.tts.stopSpeaking': 'إيقاف القراءة',
   'filesView.tts.readAloud': 'قراءة الملف بصوت عالٍ',
@@ -2809,6 +2816,9 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.toast.imagesSentAsPathsForTextModel': 'لا يستطيع {model} قراءة الصور. ستمرّر الرسالة مسار ملف بدلًا من {files}.',
   'chat.chatInput.toast.textModelImageSaveFailed': "تعذّر حفظ {files} ليتمكن الوكيل من فتحها. لم تُرسل الرسالة. حاول مجددًا أو اختر نموذجًا يستطيع قراءة هذه الملفات.",
   'chat.chatInput.toast.imageCopySaveFailed': 'تعذّر حفظ {files}.',
+  'chat.chatInput.uploading': 'جارٍ الرفع',
+  'chat.chatInput.toast.fileSaveFailed': 'تعذّر رفع {files}. حاول مرة أخرى.',
+  'chat.chatInput.toast.uploadLimit': 'رفض الخادم الرفع (413). اختر ملفًا أصغر أو ارفع حدّ حجم الملفات على الخادم أو الوكيل العكسي.',
   'chat.chatInput.toast.someFilesSkipped': "تم تخطي بعض الملفات:\n{summary}",
   'chat.chatInput.toast.sharedFileTooLarge': 'كبير جدًا',
   'chat.chatInput.toast.sharedFileBatchLimit': 'حد حجم المشاركة',
@@ -2946,6 +2956,8 @@ export const dict: Record<I18nKey, string> = {
   'chat.modelControls.customPrompt': 'موجّه مخصص',
   'chat.modelControls.selectModel': 'اختيار نموذج',
   'chat.modelControls.thinking': 'التفكير',
+  'chat.modelControls.copyId': 'نسخ معرّف النموذج',
+  'chat.modelControls.idCopied': 'تم نسخ معرّف النموذج',
   'chat.modelControls.inheritedVariantTooltip': 'التفكير: {variant}، الافتراضي لهذا النموذج',
   'chat.modelControls.rememberedVariantTooltip': 'التفكير: {variant}، آخر مستوى استخدم مع هذا النموذج',
   'chat.modelControls.default': 'الافتراضي',
@@ -3518,6 +3530,7 @@ export const dict: Record<I18nKey, string> = {
   'updateDialog.fallback.runAsRoot': 'نفّذ على الخادم بحساب root:',
   'updateDialog.error.npmPermissionDenied': 'تعذّرت الكتابة في {directory}.',
   'updateDialog.desktopHostInstall': 'يتوفر OpenChamber {version}. حدّثه على الكمبيوتر الذي يعمل عليه.',
+  'updateDialog.containerInstall': 'يتوفر OpenChamber {version}. يعمل هذا الخادم داخل حاوية، ولا يستطيع OpenChamber التأكد من أنه سيبدأ مجددًا بعد التحديث. حدّثه من الكمبيوتر الذي يشغّل الحاوية: نزّل صورة بالإصدار الجديد أو ابنِها، ثم أعد إنشاء الحاوية. إذا كان OpenChamber مثبّتًا داخل الحاوية بمدير حزم، فثبّت الإصدار الجديد بمدير الحزم نفسه عبر docker exec، ثم شغّل docker restart.',
   'updateDialog.openCodeTooOld': 'يتطلب OpenChamber {version} الإصدار OpenCode {required}. يعمل هذا الخادم بالإصدار {current}. حدّث OpenCode أولًا.',
   'updateDialog.actions.copyCommand': 'نسخ الأمر',
   'updateDialog.actions.copied': 'تم النسخ!',
@@ -3665,6 +3678,7 @@ export const dict: Record<I18nKey, string> = {
   'contextFileOpen.failure.tooLargeSize': 'أكبر من {limit} · {size}',
   'contextFileOpen.failure.missing': 'لم يُعثر على {name}',
   'contextFileOpen.failure.unreadable': 'تعذّر فتح {name}',
+  'contextFileOpen.failure.ambiguous': 'يطابق أكثر من ملف {name}',
   'quota.window.5h': '5 ساعات',
   'quota.reset.inDuration': 'خلال {duration}',
   'quota.reset.lessThanMinute': 'أقل من دقيقة',
@@ -3724,14 +3738,11 @@ export const dict: Record<I18nKey, string> = {
   'chat.workStatus.subagent.needsPermission': 'يحتاج إلى إذن',
   'chat.workStatus.subagent.askedQuestion': 'طرح سؤالًا',
   'chat.workStatus.section.contextBreakdown': 'مصادر السياق',
-  'chat.workStatus.breakdown.skills': 'المهارات',
   'chat.workStatus.breakdown.pinnedNote': 'ملاحظة',
   'chat.workStatus.breakdown.unpin': 'إلغاء التثبيت من السياق',
   'chat.workStatus.breakdown.pinnedPlan': 'خطة',
-  'chat.workStatus.breakdown.memory': 'ذاكرة الوكيل',
   'chat.workStatus.breakdown.pinnedKnowledgeSingle': '{count} مثبّت',
   'chat.workStatus.breakdown.pinnedKnowledgePlural': '{count} مثبّتة',
-  'chat.workStatus.breakdown.mcp': 'خوادم MCP',
   'chat.workStatus.action.openChanges': 'فتح التغييرات',
   'chat.workStatus.action.openGit': 'فتح لوحة Git',
   'chat.workStatus.action.openPr': 'فتح طلب السحب',
@@ -3786,24 +3797,6 @@ export const dict: Record<I18nKey, string> = {
   'chat.workStatus.pinned.unpin': 'إلغاء تثبيت الرسالة',
   'chat.workStatus.pinned.reveal': 'الانتقال إلى الرسالة',
   'chat.workStatus.pinned.unpinFailed': 'تعذّر إلغاء تثبيت الرسالة',
-  'chat.workStatus.section.openDecisions': 'القرارات المفتوحة',
-  'chat.workStatus.openDecisions.untitledBlock': 'خيارات في رد',
-  'chat.workStatus.openDecisions.untitledPage': 'صفحة',
-  'chat.workStatus.openDecisions.locating': 'صفحة، جارٍ البحث…',
-  'chat.workStatus.openDecisions.hiddenByRevert': 'مخفية بسبب تراجع',
-  'chat.workStatus.openDecisions.notFound': 'غير موجودة في هذه الجلسة',
-  'chat.workStatus.openDecisions.scanning': 'جارٍ قراءة الرسائل…',
-  'chat.workStatus.openDecisions.rechecking': 'جارٍ التحقق مرة أخرى…',
-  'chat.workStatus.openDecisions.checking': 'لا يزال التحقق من بعض الردود جارياً',
-  'chat.workStatus.openDecisions.unknown': 'تعذّر التحقق من بعض الردود',
-  'chat.workStatus.openDecisions.error': 'تعذّرت قراءة الرسائل',
-  'chat.workStatus.openDecisions.retry': 'إعادة المحاولة',
-  'chat.workStatus.openDecisions.incomplete': 'الرسائل الأقدم لم تُفحص بعد',
-  'chat.workStatus.openDecisions.checkOlder': 'فحص الأقدم',
-  'chat.workStatus.openDecisions.pagesLoading': 'جارٍ تحميل الصفحات المفتوحة',
-  'chat.workStatus.openDecisions.pagesFailed': 'تعذّرت قراءة الصفحات المفتوحة',
-  'chat.workStatus.openDecisions.pagesUnavailable': 'الصفحات غير متاحة هنا',
-  'chat.workStatus.openDecisions.none': 'لا توجد قرارات مفتوحة',
   'chat.workStatus.action.openContext': 'فتح لوحة السياق',
   'chat.workStatus.section.linkedIssues': 'المرتبطة',
   'chat.workStatus.linkedIssues.openOnProvider': 'فتح {reference} على {provider}',
@@ -4115,6 +4108,7 @@ export const dict: Record<I18nKey, string> = {
   ...selectionApprovalI18n.ar,
   ...pendingSteerI18n.ar,
   ...linearIssuePickerI18n.ar,
+  ...tourI18n.ar,
   ...machineWorkI18n.ar,
   ...referencePickerI18n.ar,
   ...repositoryDiscussionsI18n.ar,
@@ -4143,6 +4137,7 @@ export const dict: Record<I18nKey, string> = {
   ...updateCheckErrorsI18n.ar,
   ...secretRequestI18n.ar,
   ...folderGoneI18n.ar,
+  ...windowTransparencyFailureI18n.ar,
   ...questionsInChatI18n.ar,
   ...sessionNoticesI18n.ar,
   ...settingsHintsI18n.ar,
@@ -4155,6 +4150,7 @@ export const dict: Record<I18nKey, string> = {
   ...machineUsageI18n.ar,
   ...openCodeProxyI18n.ar,
   ...workStatusAccountsI18n.ar,
+  ...workStatusLayoutI18n.ar,
   ...compactionSettingsI18n.ar,
   ...usageAccountSourceI18n.ar,
   ...heapSnapshotI18n.ar,
@@ -4183,6 +4179,7 @@ export const dict: Record<I18nKey, string> = {
   ...worktreeArchiveI18n.ar,
   ...operatorChildrenI18n.ar,
   ...leadI18n.ar,
+  ...squadI18n.ar,
   ...syncedItemsI18n.ar,
   ...omniSearchI18n.ar,
   ...overviewI18n.ar,

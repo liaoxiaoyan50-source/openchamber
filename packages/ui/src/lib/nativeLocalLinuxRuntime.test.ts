@@ -186,14 +186,14 @@ describe('nativeLocalLinuxRuntime', () => {
       status: 'installed',
       nodeVersion: '26.15.1',
       bunVersion: '1.4.5',
-      openchamberVersion: '2.11.0',
+      openchamberVersion: '2.12.0',
       installDirectory: '/opt/openchamber',
       downloadedBytes: 88000000,
     })).toMatchObject({
       status: 'installed',
       nodeVersion: '26.15.1',
       bunVersion: '1.4.5',
-      openchamberVersion: '2.11.0',
+      openchamberVersion: '2.12.0',
     });
   });
 
@@ -202,7 +202,7 @@ describe('nativeLocalLinuxRuntime', () => {
       status: 'npm_failed',
       nodeVersion: '26.15.1',
       bunVersion: '1.4.5',
-      openchamberVersion: '2.11.0',
+      openchamberVersion: '2.12.0',
       downloadedBytes: 88000000,
     })?.status).toBe('npm_failed');
     expect(parseRuntimeProvisionResult({

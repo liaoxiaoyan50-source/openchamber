@@ -1,3 +1,4 @@
+import { tourI18n } from './tour.i18n';
 import type { LocaleDictionary } from './en';
 import { settingsDict } from './nl.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
@@ -29,6 +30,7 @@ import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
+import { windowTransparencyFailureI18n } from './window-transparency-failure.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
@@ -41,6 +43,7 @@ import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
 import { machineUsageI18n } from './machine-usage.i18n';
 import { openCodeProxyI18n } from './opencode-proxy.i18n';
 import { workStatusAccountsI18n } from './work-status-accounts.i18n';
+import { workStatusLayoutI18n } from './work-status-layout.i18n';
 import { compactionSettingsI18n } from './compaction-settings.i18n';
 import { usageAccountSourceI18n } from './usage-account-source.i18n';
 import { heapSnapshotI18n } from './heap-snapshot.i18n';
@@ -71,6 +74,7 @@ import { sidebarSectionsI18n } from './sidebar-sections.i18n';
 import { worktreeArchiveI18n } from './worktree-archive.i18n';
 import { operatorChildrenI18n } from './operator-children.i18n';
 import { leadI18n } from './lead.i18n';
+import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
 import { overviewI18n } from './overview.i18n';
@@ -243,6 +247,7 @@ export const dict: LocaleDictionary = {
   ...selectionApprovalI18n.nl,
   ...pendingSteerI18n.nl,
   ...linearIssuePickerI18n.nl,
+  ...tourI18n.nl,
   ...machineWorkI18n.nl,
   ...referencePickerI18n.nl,
   ...repositoryDiscussionsI18n.nl,
@@ -271,6 +276,7 @@ export const dict: LocaleDictionary = {
   ...updateCheckErrorsI18n.nl,
   ...secretRequestI18n.nl,
   ...folderGoneI18n.nl,
+  ...windowTransparencyFailureI18n.nl,
   ...questionsInChatI18n.nl,
   ...sessionNoticesI18n.nl,
   ...settingsHintsI18n.nl,
@@ -283,6 +289,7 @@ export const dict: LocaleDictionary = {
   ...machineUsageI18n.nl,
   ...openCodeProxyI18n.nl,
   ...workStatusAccountsI18n.nl,
+  ...workStatusLayoutI18n.nl,
   ...compactionSettingsI18n.nl,
   ...usageAccountSourceI18n.nl,
   ...heapSnapshotI18n.nl,
@@ -311,6 +318,7 @@ export const dict: LocaleDictionary = {
   ...worktreeArchiveI18n.nl,
   ...operatorChildrenI18n.nl,
   ...leadI18n.nl,
+  ...squadI18n.nl,
   ...syncedItemsI18n.nl,
   ...omniSearchI18n.nl,
   ...overviewI18n.nl,
@@ -811,6 +819,7 @@ export const dict: LocaleDictionary = {
   'sessions.sidebar.activity.chatsEmpty': 'Nog geen gesprekken.',
   'sessions.sidebar.timeline.noSessionsYet': 'Nog geen sessies',
   'chat.chatInput.chooseProject': 'Kies project',
+  'chat.chatInput.noProject': 'Geen project',
   'sessions.sidebar.header.projectDisplay.label': 'Projecten tonen',
   'sessions.sidebar.header.projectDisplay.all': 'Alle projecten',
   'sessions.sidebar.header.listGrouping.label': 'Sessies',
@@ -983,8 +992,6 @@ export const dict: LocaleDictionary = {
   'sessions.sidebar.dialogs.deleteFolder.withManySubfolders': '"{folderName}" wordt verwijderd samen met {count} submappen. Sessies erin worden niet verwijderd.',
   'sessions.sidebar.dialogs.deleteFolder.withContentsNoSubfolders': '"{folderName}" wordt verwijderd. Sessies erin worden niet verwijderd.',
   'sessions.sidebar.dialogs.deleteFolder.single': '"{folderName}" wordt definitief verwijderd.',
-  'sessions.sidebar.dialogs.deleteResult.singleFailedToDelete': '{count} sessie kon niet worden verwijderd.',
-  'sessions.sidebar.dialogs.deleteResult.manyFailedToDelete': '{count} sessies konden niet worden verwijderd.',
   'sessions.sidebar.dialogs.deleteResult.removedFromDate': 'Alle sessies van {dateLabel} verwijderd.',
   'sessions.sidebar.dialogs.deleteResult.tryAgain': 'Probeer het over een moment opnieuw.',
   'sessions.sidebar.dialogs.worktreeDelete.descriptionNoLinked': 'Hiermee wordt de geselecteerde worktree verwijderd.',
@@ -1007,6 +1014,7 @@ export const dict: LocaleDictionary = {
   'sessions.sidebar.session.unshare.error': 'Kan delen van sessie niet stoppen',
   'sessions.sidebar.session.delete.success': 'Sessie verwijderd',
   'sessions.sidebar.session.delete.error': 'Kan sessie niet verwijderen',
+  'sessions.sidebar.session.delete.undo': 'Ongedaan maken',
   'sessions.sidebar.session.archive.success': 'Sessie gearchiveerd',
   'sessions.sidebar.session.archive.undo': 'Ongedaan maken',
   'sessions.sidebar.session.archive.error': 'Kan sessie niet archiveren',
@@ -1062,7 +1070,6 @@ export const dict: LocaleDictionary = {
   'sessions.sidebar.folderItem.deleteArchivedInFolderAria': 'Gearchiveerde sessies in map {folderName} verwijderen',
   'sessions.sidebar.folderItem.deleteFolderAria': 'Map {folderName} verwijderen',
   'sessions.sidebar.folderItem.emptyFolder': 'Lege map',
-  'sessions.sidebar.sessionDialogs.ok': 'OK',
   'sessions.sidebar.sessionDialogs.linkedSessionSingle': 'Gekoppelde sessie',
   'sessions.sidebar.sessionDialogs.linkedSessionPlural': 'Gekoppelde sessies',
   'sessions.sidebar.sessionDialogs.delete.note': 'Worktree-mappen blijven intact. Gekoppelde subsessies van de geselecteerde sessies worden ook verwijderd.',
@@ -1288,6 +1295,7 @@ export const dict: LocaleDictionary = {
   'gitView.history.renderDiffAnyway': 'Toch weergeven',
   'gitView.history.title': 'Geschiedenis',
   'gitView.history.refresh': 'Vernieuwen',
+  'gitView.list.title': 'Lijst',
   'gitView.graph.title': 'Grafiek',
   'gitView.integrate.checking': 'Controleren…',
   'gitView.integrate.cherryPickAbortedToast': 'Cherry-pick afgebroken',
@@ -2790,7 +2798,9 @@ export const dict: LocaleDictionary = {
   'chat.questionCard.noLongerPending': 'Deze vraag wacht niet meer op een antwoord.',
   'chat.questionCard.tryAgain': 'Probeer het over een moment opnieuw.',
   'chat.textSelection.toast.noProject': 'Geen project gevonden voor deze sessie',
+  'chat.textSelection.toast.remoteNotesUnavailable': 'Er is hier geen bijbehorend project om deze notitie in op te slaan',
   'chat.textSelection.toast.addToNotesFailed': 'Kan niet aan notities toevoegen',
+  'chat.textSelection.toast.addToNotesTooLong': 'De selectie is langer dan {limit} tekens. Selecteer minder tekst.',
   'chat.textSelection.toast.addToNotesSuccess': 'Geselecteerde tekst toegevoegd aan notities',
   'chat.textSelection.toast.addToNotesSummaryFailed': 'Kan de selectie niet samenvatten, geselecteerde tekst toegevoegd aan notities',
   'chat.textSelection.actions.read': 'Voorlezen',
@@ -2859,6 +2869,7 @@ export const dict: LocaleDictionary = {
   'chat.messageBody.tts.stopSpeaking': 'Stop met voorlezen',
   'chat.messageBody.tts.readAloud': 'Voorlezen',
   'chat.messageBody.tts.readAloudWithProvider': 'Voorlezen ({provider}-stem)',
+  'chat.messageBody.tts.nothingToRead': 'Niets om voor te lezen. Codeblokken en links worden overgeslagen.',
   'planView.tts.readAloud': 'Plan voorlezen',
   'planView.tts.stopSpeaking': 'Stop met voorlezen',
   'filesView.tts.readAloud': 'Bestand voorlezen',
@@ -2950,6 +2961,9 @@ export const dict: LocaleDictionary = {
   'chat.chatInput.toast.imagesSentAsPathsForTextModel': '{model} kan geen afbeeldingen lezen. Het bericht geeft het een bestandspad voor {files}.',
   'chat.chatInput.toast.textModelImageSaveFailed': "Kon {files} niet opslaan voor de agent. Bericht niet verzonden. Probeer het opnieuw of kies een model dat deze bestanden kan lezen.",
   'chat.chatInput.toast.imageCopySaveFailed': 'Kon {files} niet opslaan.',
+  'chat.chatInput.uploading': 'Uploaden',
+  'chat.chatInput.toast.fileSaveFailed': 'Kon {files} niet uploaden. Probeer het opnieuw.',
+  'chat.chatInput.toast.uploadLimit': 'De server heeft de upload geweigerd (413). Kies een kleiner bestand of verhoog de uploadlimiet op de server of reverse proxy.',
   'chat.chatInput.toast.someFilesSkipped': 'Sommige bestanden zijn overgeslagen:\n{summary}',
   'chat.chatInput.toast.sharedFileTooLarge': 'te groot',
   'chat.chatInput.toast.sharedFileBatchLimit': 'limiet voor deelgrootte',
@@ -3087,6 +3101,8 @@ export const dict: LocaleDictionary = {
   'chat.modelControls.customPrompt': 'Aangepaste prompt',
   'chat.modelControls.selectModel': 'Model kiezen',
   'chat.modelControls.thinking': 'Denken',
+  'chat.modelControls.copyId': 'Model-ID kopiëren',
+  'chat.modelControls.idCopied': 'Model-ID gekopieerd',
   'chat.modelControls.inheritedVariantTooltip': 'Denken: {variant}, standaard voor dit model',
   'chat.modelControls.rememberedVariantTooltip': 'Denken: {variant}, laatst gebruikt met dit model',
   'chat.modelControls.default': 'Standaard',
@@ -3657,6 +3673,7 @@ export const dict: LocaleDictionary = {
   'updateDialog.fallback.runAsRoot': 'Voer op de server uit als root:',
   'updateDialog.error.npmPermissionDenied': 'Geen schrijfrechten voor {directory}.',
   'updateDialog.desktopHostInstall': 'OpenChamber {version} is beschikbaar. Werk het bij op de computer waarop het draait.',
+  'updateDialog.containerInstall': 'OpenChamber {version} is beschikbaar. Deze server draait in een container en OpenChamber kan niet bevestigen dat hij na een update weer start. Werk hem bij vanaf de computer waarop de container draait: download of bouw een image met de nieuwe versie en maak de container opnieuw aan. Als OpenChamber in de container met een pakketbeheerder is geïnstalleerd, installeer de nieuwe versie dan met die pakketbeheerder via docker exec en voer daarna docker restart uit.',
   'updateDialog.openCodeTooOld': 'OpenChamber {version} heeft OpenCode {required} nodig. Deze server heeft {current}. Werk eerst OpenCode bij.',
   'updateDialog.actions.copyCommand': 'Opdracht kopiëren',
   'updateDialog.actions.copied': 'Gekopieerd!',
@@ -3803,6 +3820,7 @@ export const dict: LocaleDictionary = {
   'contextFileOpen.failure.tooLargeSize': 'Groter dan {limit} · {size}',
   'contextFileOpen.failure.missing': '{name} is niet gevonden',
   'contextFileOpen.failure.unreadable': '{name} kan niet worden geopend',
+  'contextFileOpen.failure.ambiguous': 'Meer dan één bestand komt overeen met {name}',
   'quota.window.5h': '5-uurslimiet',
   'quota.reset.inDuration': 'over {duration}',
   'quota.reset.lessThanMinute': 'minder dan een minuut',
@@ -3862,14 +3880,11 @@ export const dict: LocaleDictionary = {
   'chat.workStatus.subagent.needsPermission': 'heeft toestemming nodig',
   'chat.workStatus.subagent.askedQuestion': 'heeft een vraag gesteld',
   'chat.workStatus.section.contextBreakdown': 'Contextbronnen',
-  'chat.workStatus.breakdown.skills': 'Skills',
   'chat.workStatus.breakdown.pinnedNote': 'notitie',
   'chat.workStatus.breakdown.unpin': 'Uit context halen',
   'chat.workStatus.breakdown.pinnedPlan': 'plan',
-  'chat.workStatus.breakdown.memory': 'Agentgeheugen',
   'chat.workStatus.breakdown.pinnedKnowledgeSingle': '{count} vastgezet',
   'chat.workStatus.breakdown.pinnedKnowledgePlural': '{count} vastgezet',
-  'chat.workStatus.breakdown.mcp': 'MCP-servers',
   'chat.workStatus.action.openChanges': 'Wijzigingen openen',
   'chat.workStatus.action.openGit': 'Git-paneel openen',
   'chat.workStatus.action.openPr': 'Pull request openen',
@@ -3924,24 +3939,6 @@ export const dict: LocaleDictionary = {
   'chat.workStatus.pinned.unpin': 'Vastzetting opheffen',
   'chat.workStatus.pinned.reveal': 'Naar het bericht',
   'chat.workStatus.pinned.unpinFailed': 'Kan de vastzetting niet opheffen',
-  'chat.workStatus.section.openDecisions': 'Openstaande beslissingen',
-  'chat.workStatus.openDecisions.untitledBlock': 'Keuzes in een antwoord',
-  'chat.workStatus.openDecisions.untitledPage': 'Pagina',
-  'chat.workStatus.openDecisions.locating': 'Pagina, wordt gezocht…',
-  'chat.workStatus.openDecisions.hiddenByRevert': 'Verborgen door een terugdraaiing',
-  'chat.workStatus.openDecisions.notFound': 'Niet gevonden in deze sessie',
-  'chat.workStatus.openDecisions.scanning': 'Berichten worden gelezen…',
-  'chat.workStatus.openDecisions.rechecking': 'Opnieuw controleren…',
-  'chat.workStatus.openDecisions.checking': 'Sommige antwoorden worden nog gecontroleerd',
-  'chat.workStatus.openDecisions.unknown': 'Sommige antwoorden konden niet worden gecontroleerd',
-  'chat.workStatus.openDecisions.error': 'De berichten konden niet worden gelezen',
-  'chat.workStatus.openDecisions.retry': 'Opnieuw proberen',
-  'chat.workStatus.openDecisions.incomplete': 'Oudere berichten nog niet gecontroleerd',
-  'chat.workStatus.openDecisions.checkOlder': 'Oudere controleren',
-  'chat.workStatus.openDecisions.pagesLoading': 'Openstaande pagina’s worden geladen',
-  'chat.workStatus.openDecisions.pagesFailed': 'De openstaande pagina’s konden niet worden gelezen',
-  'chat.workStatus.openDecisions.pagesUnavailable': 'Pagina’s zijn hier niet beschikbaar',
-  'chat.workStatus.openDecisions.none': 'Geen openstaande beslissingen',
   'chat.workStatus.action.openContext': 'Contextpaneel openen',
   'chat.workStatus.section.linkedIssues': 'Gekoppeld',
   'chat.workStatus.linkedIssues.openOnProvider': '{reference} openen op {provider}',

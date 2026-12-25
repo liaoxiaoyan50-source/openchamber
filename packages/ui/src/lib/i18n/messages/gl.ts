@@ -1,3 +1,4 @@
+import { tourI18n } from './tour.i18n';
 import type { LocaleDictionary } from './en';
 import { settingsDict } from './gl.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
@@ -29,6 +30,7 @@ import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
+import { windowTransparencyFailureI18n } from './window-transparency-failure.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
@@ -41,6 +43,7 @@ import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
 import { machineUsageI18n } from './machine-usage.i18n';
 import { openCodeProxyI18n } from './opencode-proxy.i18n';
 import { workStatusAccountsI18n } from './work-status-accounts.i18n';
+import { workStatusLayoutI18n } from './work-status-layout.i18n';
 import { compactionSettingsI18n } from './compaction-settings.i18n';
 import { usageAccountSourceI18n } from './usage-account-source.i18n';
 import { heapSnapshotI18n } from './heap-snapshot.i18n';
@@ -71,6 +74,7 @@ import { sidebarSectionsI18n } from './sidebar-sections.i18n';
 import { worktreeArchiveI18n } from './worktree-archive.i18n';
 import { operatorChildrenI18n } from './operator-children.i18n';
 import { leadI18n } from './lead.i18n';
+import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
 import { overviewI18n } from './overview.i18n';
@@ -252,6 +256,7 @@ export const dict: LocaleDictionary = {
   "gitView.publish.cancelled": "Push cancelado. Non se enviou nada.",
   "gitView.publish.succeeded": "Push feito",
   ...linearIssuePickerI18n.gl,
+  ...tourI18n.gl,
   ...machineWorkI18n.gl,
   ...referencePickerI18n.gl,
   ...repositoryDiscussionsI18n.gl,
@@ -283,6 +288,7 @@ export const dict: LocaleDictionary = {
   ...updateCheckErrorsI18n.gl,
   ...secretRequestI18n.gl,
   ...folderGoneI18n.gl,
+  ...windowTransparencyFailureI18n.gl,
   ...questionsInChatI18n.gl,
   ...sessionNoticesI18n.gl,
   ...settingsHintsI18n.gl,
@@ -295,6 +301,7 @@ export const dict: LocaleDictionary = {
   ...machineUsageI18n.gl,
   ...openCodeProxyI18n.gl,
   ...workStatusAccountsI18n.gl,
+  ...workStatusLayoutI18n.gl,
   ...compactionSettingsI18n.gl,
   ...usageAccountSourceI18n.gl,
   ...heapSnapshotI18n.gl,
@@ -323,6 +330,7 @@ export const dict: LocaleDictionary = {
   ...worktreeArchiveI18n.gl,
   ...operatorChildrenI18n.gl,
   ...leadI18n.gl,
+  ...squadI18n.gl,
   ...syncedItemsI18n.gl,
   ...omniSearchI18n.gl,
   ...overviewI18n.gl,
@@ -822,6 +830,7 @@ export const dict: LocaleDictionary = {
   "sessions.sidebar.activity.chatsEmpty": "Aínda non hai chats.",
   "sessions.sidebar.timeline.noSessionsYet": "Aínda sen sesións",
   "chat.chatInput.chooseProject": "Escoller proxecto",
+  "chat.chatInput.noProject": "Sen proxecto",
   "sessions.sidebar.header.projectDisplay.label": "Amosar proxectos",
   "sessions.sidebar.header.projectDisplay.all": "Todos os proxectos",
   "sessions.sidebar.header.listGrouping.label": "Sesións",
@@ -994,8 +1003,6 @@ export const dict: LocaleDictionary = {
   "sessions.sidebar.dialogs.deleteFolder.withManySubfolders": "\"{folderName}\" eliminarase xunto con {count} subcartafoles. As sesións de dentro non se eliminarán.",
   "sessions.sidebar.dialogs.deleteFolder.withContentsNoSubfolders": "\"{folderName}\" eliminarase. As sesións de dentro non se eliminarán.",
   "sessions.sidebar.dialogs.deleteFolder.single": "\"{folderName}\" eliminarase permanentemente.",
-  "sessions.sidebar.dialogs.deleteResult.singleFailedToDelete": "{count} sesión non se puido eliminar.",
-  "sessions.sidebar.dialogs.deleteResult.manyFailedToDelete": "{count} sesións non se puideron eliminar.",
   "sessions.sidebar.dialogs.deleteResult.removedFromDate": "Elimináronse todas as sesións de {dateLabel}.",
   "sessions.sidebar.dialogs.deleteResult.tryAgain": "Téntao de novo nun momento.",
   "sessions.sidebar.dialogs.worktreeDelete.descriptionNoLinked": "Esta acción elimina o worktree seleccionado.",
@@ -1018,6 +1025,7 @@ export const dict: LocaleDictionary = {
   "sessions.sidebar.session.unshare.error": "Non se pode deixar de compartir a sesión",
   "sessions.sidebar.session.delete.success": "Sesión eliminada",
   "sessions.sidebar.session.delete.error": "Non se puido eliminar a sesión",
+  "sessions.sidebar.session.delete.undo": "Desfacer",
   "sessions.sidebar.session.archive.success": "Sesión arquivada",
   "sessions.sidebar.session.archive.undo": "Desfacer",
   "sessions.sidebar.session.archive.error": "Non se puido arquivar a sesión",
@@ -1073,7 +1081,6 @@ export const dict: LocaleDictionary = {
   "sessions.sidebar.folderItem.deleteArchivedInFolderAria": "Eliminar as sesións arquivadas no cartafol {folderName}",
   "sessions.sidebar.folderItem.deleteFolderAria": "Eliminar o cartafol {folderName}",
   "sessions.sidebar.folderItem.emptyFolder": "Baleirar o cartafol",
-  "sessions.sidebar.sessionDialogs.ok": "Aceptar",
   "sessions.sidebar.sessionDialogs.linkedSessionSingle": "Sesión vinculada",
   "sessions.sidebar.sessionDialogs.linkedSessionPlural": "Sesións vinculadas",
   "sessions.sidebar.sessionDialogs.delete.note": "Os directorios dos worktrees permanecen intactos. As subsesións vinculadas ás sesións seleccionadas tamén se eliminarán.",
@@ -1288,6 +1295,7 @@ export const dict: LocaleDictionary = {
   "gitView.history.renderDiffAnyway": "Renderizar igualmente",
   "gitView.history.title": "Historial",
   "gitView.history.refresh": "Actualizar",
+  "gitView.list.title": "Lista",
   "gitView.graph.title": "Grafo",
   "gitView.integrate.checking": "Verificando…",
   "gitView.integrate.cherryPickAbortedToast": "Cherry-pick abortado",
@@ -2770,7 +2778,9 @@ export const dict: LocaleDictionary = {
   "chat.questionCard.noLongerPending": "Esta pregunta xa non agarda unha resposta.",
   "chat.questionCard.tryAgain": "Téntao de novo nun momento.",
   "chat.textSelection.toast.noProject": "Non se atopou o proxecto desta sesión",
+  "chat.textSelection.toast.remoteNotesUnavailable": "Aquí non hai ningún proxecto correspondente onde gardar esta nota",
   "chat.textSelection.toast.addToNotesFailed": "Non se puido engadir ás notas",
+  "chat.textSelection.toast.addToNotesTooLong": "A selección supera os {limit} caracteres. Selecciona menos texto.",
   "chat.textSelection.toast.addToNotesSuccess": "Texto seleccionado engadido ás notas",
   "chat.textSelection.toast.addToNotesSummaryFailed": "Non se puido resumir a selección; engadiuse o texto seleccionado ás notas",
   "chat.textSelection.actions.read": "Ler",
@@ -2835,6 +2845,7 @@ export const dict: LocaleDictionary = {
   "chat.messageBody.tts.stopSpeaking": "Deixar de falar",
   "chat.messageBody.tts.readAloud": "Ler en voz alta",
   "chat.messageBody.tts.readAloudWithProvider": "Ler en voz alta (voz de {provider})",
+  "chat.messageBody.tts.nothingToRead": "Non hai nada que ler en voz alta. Omítense os bloques de código e as ligazóns.",
   "planView.tts.readAloud": "Ler o plan en voz alta",
   "planView.tts.stopSpeaking": "Deter a lectura",
   "filesView.tts.readAloud": "Ler o ficheiro en voz alta",
@@ -2897,6 +2908,9 @@ export const dict: LocaleDictionary = {
   "chat.chatInput.toast.imagesSentAsPathsForTextModel": "{model} non pode ler imaxes. A mensaxe daralle unha ruta de ficheiro para {files}.",
   "chat.chatInput.toast.textModelImageSaveFailed": "Non se puideron gardar {files} para que o axente os abra. Non se enviou a mensaxe. Téntao de novo ou escolle un modelo que poida ler estes ficheiros.",
   "chat.chatInput.toast.imageCopySaveFailed": "Non se puido gardar {files}.",
+  "chat.chatInput.uploading": "Subindo",
+  "chat.chatInput.toast.fileSaveFailed": "Non se puido subir {files}. Téntao de novo.",
+  "chat.chatInput.toast.uploadLimit": "O servidor rexeitou a subida (413). Escolle un ficheiro máis pequeno ou aumenta o límite de subida no servidor ou no proxy inverso.",
   "chat.chatInput.toast.someFilesSkipped": "Omitíronse algúns ficheiros:\n{summary}",
   "chat.chatInput.toast.sharedFileTooLarge": "demasiado grande",
   "chat.chatInput.toast.sharedFileBatchLimit": "límite de tamaño do uso compartido",
@@ -3034,6 +3048,8 @@ export const dict: LocaleDictionary = {
   "chat.modelControls.customPrompt": "Prompt personalizado",
   "chat.modelControls.selectModel": "Seleccionar modelo",
   "chat.modelControls.thinking": "Pensando",
+  "chat.modelControls.copyId": "Copiar o ID do modelo",
+  "chat.modelControls.idCopied": "ID do modelo copiado",
   "chat.modelControls.inheritedVariantTooltip": "Pensando: {variant}, predeterminado deste modelo",
   "chat.modelControls.rememberedVariantTooltip": "Pensando: {variant}, último valor usado con este modelo",
   "chat.modelControls.default": "Predeterminado",
@@ -3603,6 +3619,7 @@ export const dict: LocaleDictionary = {
   "updateDialog.fallback.runAsRoot": "Executa no servidor como root:",
   "updateDialog.error.npmPermissionDenied": "Non se pode escribir en {directory}.",
   "updateDialog.desktopHostInstall": "OpenChamber {version} está dispoñible. Actualízao no computador onde se executa.",
+  "updateDialog.containerInstall": "OpenChamber {version} está dispoñible. Este servidor execútase nun contedor e OpenChamber non pode confirmar que volva iniciarse despois dunha actualización. Actualízao desde o computador que executa o contedor: descarga ou crea unha imaxe coa nova versión e volve crear o contedor. Se OpenChamber se instalou dentro do contedor cun xestor de paquetes, instala a nova versión con ese xestor mediante docker exec e despois executa docker restart.",
   "updateDialog.openCodeTooOld": "OpenChamber {version} precisa OpenCode {required}. Este servidor ten {current}. Actualiza primeiro OpenCode.",
   "updateDialog.actions.copyCommand": "Copiar a orde",
   "updateDialog.actions.copied": "Copiado!",
@@ -3785,6 +3802,7 @@ export const dict: LocaleDictionary = {
   "contextFileOpen.failure.tooLargeSize": "Máis de {limit} · {size}",
   "contextFileOpen.failure.missing": "Non se atopou {name}",
   "contextFileOpen.failure.unreadable": "Non se puido abrir {name}",
+  "contextFileOpen.failure.ambiguous": "Máis dun ficheiro coincide con {name}",
   "quota.window.5h": "5 horas",
   "quota.reset.inDuration": "en {duration}",
   "quota.reset.lessThanMinute": "menos dun minuto",
@@ -3844,14 +3862,11 @@ export const dict: LocaleDictionary = {
   "chat.workStatus.subagent.needsPermission": "precisa permiso",
   "chat.workStatus.subagent.askedQuestion": "fixo unha pregunta",
   "chat.workStatus.section.contextBreakdown": "Fontes de contexto",
-  "chat.workStatus.breakdown.skills": "Habilidades",
   "chat.workStatus.breakdown.pinnedNote": "nota",
   "chat.workStatus.breakdown.unpin": "Deixar de fixar no contexto",
   "chat.workStatus.breakdown.pinnedPlan": "plan",
-  "chat.workStatus.breakdown.memory": "Memoria do axente",
   "chat.workStatus.breakdown.pinnedKnowledgeSingle": "{count} fixado",
   "chat.workStatus.breakdown.pinnedKnowledgePlural": "{count} fixados",
-  "chat.workStatus.breakdown.mcp": "Servidores MCP",
   "chat.workStatus.action.openChanges": "Abrir os cambios",
   "chat.workStatus.action.openGit": "Abrir o panel de Git",
   "chat.workStatus.action.openPr": "Abrir unha pull request",
@@ -3906,24 +3921,6 @@ export const dict: LocaleDictionary = {
   "chat.workStatus.pinned.unpin": "Deixar de fixar",
   "chat.workStatus.pinned.reveal": "Ir á mensaxe",
   "chat.workStatus.pinned.unpinFailed": "Non se puido deixar de fixar a mensaxe",
-  "chat.workStatus.section.openDecisions": "Decisións abertas",
-  "chat.workStatus.openDecisions.untitledBlock": "Opcións nunha resposta",
-  "chat.workStatus.openDecisions.untitledPage": "Páxina",
-  "chat.workStatus.openDecisions.locating": "Páxina, localizando…",
-  "chat.workStatus.openDecisions.hiddenByRevert": "Oculta por unha reversión",
-  "chat.workStatus.openDecisions.notFound": "Non se atopou nesta sesión",
-  "chat.workStatus.openDecisions.scanning": "Lendo mensaxes…",
-  "chat.workStatus.openDecisions.rechecking": "Comprobando de novo…",
-  "chat.workStatus.openDecisions.checking": "Aínda se están comprobando algunhas respostas",
-  "chat.workStatus.openDecisions.unknown": "Non se puido comprobar algunhas respostas",
-  "chat.workStatus.openDecisions.error": "Non se puideron ler as mensaxes",
-  "chat.workStatus.openDecisions.retry": "Tentar de novo",
-  "chat.workStatus.openDecisions.incomplete": "Mensaxes máis antigas aínda sen comprobar",
-  "chat.workStatus.openDecisions.checkOlder": "Comprobar as máis antigas",
-  "chat.workStatus.openDecisions.pagesLoading": "Cargando as páxinas abertas",
-  "chat.workStatus.openDecisions.pagesFailed": "Non se puideron ler as páxinas abertas",
-  "chat.workStatus.openDecisions.pagesUnavailable": "As páxinas non están dispoñibles aquí",
-  "chat.workStatus.openDecisions.none": "Non hai decisións abertas",
   "chat.workStatus.action.openContext": "Abrir o panel de contexto",
   "chat.workStatus.section.linkedIssues": "Vinculados",
   "chat.workStatus.linkedIssues.openOnProvider": "Abrir {reference} en {provider}",

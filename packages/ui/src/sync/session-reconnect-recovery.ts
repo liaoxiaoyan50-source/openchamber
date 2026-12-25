@@ -24,7 +24,6 @@ import { getReconnectRequestSessionIds } from "./reconnect-recovery"
 import { isCatalogRuntimeCurrent } from "./sync-catalog-refresh"
 import { followUpstreamStream } from "./upstream-stream-follow"
 import type { UpstreamStream } from "./upstream-stream"
-import { notifyUpstreamGap } from "./stream-gap"
 
 const RECONNECT_MESSAGE_LIMIT = 30
 
@@ -42,7 +41,6 @@ export const createUpstreamStreamHandler = (
   }
   if (stream.status !== "gap" && !(stream.status === "connected" && stream.wasReady)) return
   retireStatusPolls(owner)
-  notifyUpstreamGap(owner)
   void reconcileActivityAfterGap(childStores, owner)
   messageLoader.markHistoryStale(dir => upstreamKeyOf(dir) === owner)
   for (const dir of childStores.children.keys()) {
@@ -82,20 +80,22 @@ export async function resyncDirectoryAfterReconnect(
     if (!session) return
 
     const nextSession = stripSessionDiffSnapshots(session)
-    store.setState((state: DirectoryStore) => {
-      const sessions = upsertSessionRecord(state.session, nextSession)
-      let sessionTotal = state.sessionTotal
+    if (!nextSession.time?.archived || store.getState().session.some((item) => item.id === nextSession.id)) {
+      store.setState((state: DirectoryStore) => {
+        const sessions = upsertSessionRecord(state.session, nextSession)
+        let sessionTotal = state.sessionTotal
 
-      if (sessions === state.session) {
-        return state
-      }
-      if (!state.session.some((item) => item.id === nextSession.id) && !nextSession.parentID) sessionTotal += 1
+        if (sessions === state.session) {
+          return state
+        }
+        if (!state.session.some((item) => item.id === nextSession.id) && !nextSession.parentID) sessionTotal += 1
 
-      return {
-        session: sessions,
-        sessionTotal,
-      }
-    })
+        return {
+          session: sessions,
+          sessionTotal,
+        }
+      })
+    }
 
     setIndexedSessionDirectory(routingIndex, nextSession.id, directory)
     setIndexedSessionMessages(routingIndex, sessionId, directory, store.getState().message[sessionId] ?? [])

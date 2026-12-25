@@ -34,7 +34,7 @@ const readyProvision = {
   status: 'already_ready' as const,
   nodeVersion: '26.15.1',
   bunVersion: '1.4.5',
-  openchamberVersion: '2.11.0',
+  openchamberVersion: '2.12.0',
   installDirectory: '/opt/openchamber',
   downloadedBytes: 0,
 };

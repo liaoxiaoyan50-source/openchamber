@@ -81,7 +81,7 @@ const responseFor = (input: RequestInfo | URL) => {
     location,
     data: { ...session(composerSession, 'Composer session'), model: { providerID: 'provider', id: 'model' }, location: { directory: DIRECTORY } },
   });
-  if (path === '/api/config') return Response.json([]);
+  if (path === '/api/config' || path === '/api/config/mcp') return Response.json([]);
   // A queued goal is written to the session's metadata before its prompt.
   if (/^\/api\/openchamber\/sessions\/[^/]+\/metadata$/.test(path)) return Response.json({ metadata: {} });
   if (path === '/api/project') return Response.json([]);
@@ -437,7 +437,8 @@ test('the queued row Send that fails puts the message back in the composer with 
       await act(async () => useMessageQueueStore.setState({ queuedMessages: { [getMessageQueueKey(identity)]: [queued] } }));
       await clickQueuedSend(container);
       expect(send.mock.calls.length).toBe(1);
-      expect(view.state.doc.toString()).toBe('queued follow up [notes.txt] https://example.test/issues/12');
+      await act(async () => view.dispatch(view.state.replaceSelection('please review')));
+      expect(view.state.doc.toString()).toBe('queued follow up [notes.txt] https://example.test/issues/12 please review');
       expect(attachmentInput.useInputStore.getState().attachedFiles.map(({ filename }) => filename)).toEqual(['notes.txt']);
       expect(readLinkedReferences(identity).map((reference) => reference.kind === 'repository-issue' && reference.number)).toEqual([12]);
       expect(useSessionGoalArmStore.getState().armed).toBe(true);
@@ -801,7 +802,7 @@ test('voice stays with the original session and waits for actual microphone inpu
     Worker: class {
       onmessage?: (event: { data: unknown }) => void;
       constructor() { emit = data => this.onmessage?.({ data }); }
-      postMessage() {}
+      postMessage(message: unknown) { if (message === 'finish') emit('finished'); }
       terminate() {}
     },
     AudioContext: class { async resume() {} async close() {} },
@@ -920,6 +921,42 @@ test('voice stays with the original session and waits for actual microphone inpu
       await act(async () => transfer?.click());
       expect(owner()?.target.sessionId).toBe(other);
       expect(container.textContent).toContain('Mic off');
+      await act(async () => owner()?.resume());
+      await act(async () => { frame(1); frame(1); frame(1); });
+      const end = container.querySelector<HTMLButtonElement>('button[aria-label="End"]')!;
+      const sentBeforeEnd = send.mock.calls.length;
+      await act(async () => end.click());
+      await settle();
+      expect(container.querySelector('.cm-content')?.textContent).toContain('spoken');
+      expect(send.mock.calls.length).toBe(sentBeforeEnd);
+      expect(owner()).toBeNull();
+      expect(prefersConversation()).toBe(true);
+      const start = async () => {
+        await act(async () => window.dispatchEvent(new CustomEvent('openchamber:dictation-toggle', { detail: { composer: form, startOnly: true } })));
+        await act(async () => { frame(1); frame(1); frame(1); });
+      };
+      await start();
+      let resolveTranscript!: (result: { dictationId: string; text: string }) => void;
+      transcript.mockImplementationOnce(() => new Promise(resolve => { resolveTranscript = resolve; }));
+      await act(async () => { for (let i = 0; i < 94; i++) frame(0); });
+      await act(async () => useSessionUIStore.setState({ currentSessionId: sessionId }));
+      await settle();
+      await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="End"]')!.click());
+      await act(async () => resolveTranscript({ dictationId: 'test', text: 'last words' }));
+      await settle();
+      expect(readChatDraft({ runtimeKey: getRuntimeKey(), directory: DIRECTORY, sessionId: other }).text).toBe('spoken\n\nlast words');
+      expect(container.querySelector('.cm-content')?.textContent).not.toContain('last words');
+      expect(send.mock.calls.length).toBe(sentBeforeEnd);
+      await start();
+      transcript.mockRejectedValueOnce(new Error('offline'));
+      await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="End"]')!.click());
+      transcript.mockResolvedValueOnce({ dictationId: 'test', text: '' });
+      await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Retry transcription"]')!.click());
+      await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Retry transcription"]')!.click());
+      await settle();
+      expect(container.querySelector('.cm-content')?.textContent).toContain('spoken');
+      expect(owner()).toBeNull();
+      expect(send.mock.calls.length).toBe(sentBeforeEnd);
     }, { fullChat: true, startDirectory: null });
   } finally {
     rememberConversation(preferred);

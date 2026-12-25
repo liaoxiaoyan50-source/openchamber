@@ -24,6 +24,7 @@ import { ReviewScopeAccordion, type StackedEntryHandles } from './ReviewScopeAcc
 import { ReviewScopeDrillPane } from './ReviewScopeDrillPane';
 import { useStackedLiveRows } from '@/hooks/useStackedLiveRows';
 import { useDiffViewComparisons } from '../diffView/useDiffViewComparisons';
+import { useDiffLayout } from '../diffView/diffLayout';
 import { useDiffViewEditor } from '../diffView/useDiffViewEditor';
 import { useReviewScopeDiffNavigation } from './useReviewScopeDiffNavigation';
 import { useAnswerCommentJump, useCommentJumpComparison } from '@/hooks/useReviewScopeCommentJump';
@@ -31,6 +32,8 @@ import { GitDiffFindBar } from './GitDiffFindBar';
 import { EMPTY_COMPARISON_DIFF } from '../diffView/diffData';
 import type { DiffData, DiffScope, FileEntry } from '../diffView/types';
 import { CommitListPanel } from './CommitListPanel';
+import { CommitViewSwitch } from './CommitViewSwitch';
+import { useCommitHistoryView } from './useCommitHistoryView';
 import { CommitDrillHeader } from './CommitDrillHeader';
 import { PullRequestDrillHeader } from './PullRequestDrillHeader';
 import { GitSidebarColumn } from './GitSidebarColumn';
@@ -81,9 +84,6 @@ interface UnifiedReviewScopeViewProps {
   nestedRepos: NestedRepoDiscovery | undefined;
 }
 
-const COMMIT_PAGE_SIZE = 50;
-
-
 export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
   unreviewedOnly = false,
   onChangeUnreviewedOnly,
@@ -120,8 +120,6 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
   const openContextFileAtLine = useUIStore((state) => state.openContextFileAtLine);
   const pendingTurnDiffFile = useUIStore((state) => state.pendingTurnDiffFile);
   const setPendingTurnDiffFile = useUIStore((state) => state.setPendingTurnDiffFile);
-  const diffLayoutPreference = useUIStore((state) => state.diffLayoutPreference);
-  const diffFileLayout = useUIStore((state) => state.diffFileLayout);
   const setDiffLayoutForAllFiles = useUIStore((state) => state.setDiffLayoutForAllFiles);
   const diffWrapLines = useUIStore((state) => state.diffWrapLines);
   const setDiffWrapLines = useUIStore((state) => state.setDiffWrapLines);
@@ -134,7 +132,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
   const [drilledCommit, setDrilledCommit] = React.useState<string | null>(null);
   const [prDrilled, setPrDrilled] = React.useState(false);
   const [focusTarget, setFocusTarget] = React.useState<'drill' | 'list' | null>(null);
-  const [commitLimit, setCommitLimit] = React.useState(COMMIT_PAGE_SIZE);
+  const { commitLimit, loadMoreCommits, graphMode, setGraphMode } = useCommitHistoryView();
   const [liveRows, handleLiveRowChange] = useStackedLiveRows();
   const fetchPaths = React.useMemo(() => (isWide ? new Set(selectedFilePath ? [selectedFilePath] : []) : expandedFiles),
     [expandedFiles, isWide, selectedFilePath]);
@@ -183,6 +181,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
     liveStackedFiles: isWide ? undefined : liveRows,
     t,
     commitLimit,
+    allRefs: graphMode,
     commentJump,
   });
 
@@ -257,10 +256,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
     scrollTo(path);
   }, [expandTurnFile, scrollTo]);
 
-  const effectiveLayout: 'inline' | 'side-by-side' = diffLayoutPreference === 'side-by-side' ? 'side-by-side' : 'inline';
-  const getLayoutForFile = React.useCallback((path: string): 'inline' | 'side-by-side' => {
-    return diffFileLayout[path] ?? effectiveLayout;
-  }, [diffFileLayout, effectiveLayout]);
+  const { getLayoutForFile, modifiedFileLayout } = useDiffLayout();
 
   const handleToggleFileExpanded = React.useCallback((path: string, expanded: boolean) => {
     if (expanded) setSelectedFilePath(path);
@@ -323,7 +319,6 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
       : activeDiffScope === 'pr' ? prDrilled && Boolean(selectedPr) : true);
 
   const commitsList = commitComparison.commits;
-  const loadMoreCommits = React.useCallback(() => setCommitLimit((limit) => limit + COMMIT_PAGE_SIZE), []);
 
   const selectedCommit = React.useMemo(
     () => commitsList.find((c) => c.hash === selectedCommitHash) ?? null,
@@ -415,7 +410,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
         visible={visible}
         directory={effectiveDirectory}
         file={file}
-        layout={getLayoutForFile(file.path)}
+        layout={getLayoutForFile(file)}
         wrapLines={diffWrapLines}
         hideWhitespace={diffHideWhitespace}
         isSelected={false}
@@ -598,6 +593,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
 
   const commitList = (
     <CommitListPanel
+      graphMode={graphMode}
       commits={commitsList}
       selectedHash={selectedCommitHash}
       loading={commitComparison.loading}
@@ -721,6 +717,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
             />
           ) : null}
           <div className="min-w-0 flex-1" />
+          {activeDiffScope === 'commit' && !commitDrilled && <CommitViewSwitch graph={graphMode} onChange={setGraphMode} />}
 
           {changeRequestReview && reviewProvider ? (
             <ReviewSubmitButton review={changeRequestReview} provider={reviewProvider} />
@@ -772,7 +769,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
             onToggleWrapLines={() => setDiffWrapLines(!diffWrapLines)}
             diffHideWhitespace={diffHideWhitespace}
             onToggleHideWhitespace={() => setDiffHideWhitespace(!diffHideWhitespace)}
-            currentLayoutForAllFiles={effectiveLayout}
+            currentLayoutForAllFiles={modifiedFileLayout}
             onLayoutChange={handleHeaderLayoutChange}
             showExpandCollapseAll={showExpandCollapseInToolbar && !isWide}
             anyExpanded={expandedFiles.size > 0}

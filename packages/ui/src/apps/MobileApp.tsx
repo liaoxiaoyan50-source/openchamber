@@ -32,6 +32,7 @@ import { MobileToaster } from './MobileToaster';
 import { usePwaInstallPrompt } from '@/hooks/usePwaInstallPrompt';
 import { usePushVisibilityBeacon } from '@/hooks/usePushVisibilityBeacon';
 import { useKeepScreenAwake } from '@/hooks/useKeepScreenAwake';
+import { useMobileRuntimeReset } from '@/hooks/useMobileRuntimeReset';
 import { useRouter } from '@/hooks/useRouter';
 import { useTerminalSessionKeepalive } from '@/hooks/useTerminalSessionKeepalive';
 import { useUpdatePolling } from '@/hooks/useUpdatePolling';
@@ -104,7 +105,7 @@ import { MobileAppScope, type MobileAppActions } from './MobileAppScope';
 import { autoConnectLastInstance, getAutoConnectTargetLabel, logMobileConnectEvent, reprobeActiveConnection, resumeMobileConnection, suppressAutoConnectUntilManualConnect, type AutoConnectOutcome } from './mobileConnections';
 import { isCapacitorMobileApp, useAndroidParentSessionBack, useMobileBackHandlers, useMobileWebBackButton, useNativeMobileChrome, useNativeMobileLifecycle } from './mobileNativeChrome';
 import { shellColumnClasses } from './mobileWindowTop';
-import { reconnectAppForTransportSwitch, resetAppForRuntimeEndpointChange } from './runtimeEndpointReset';
+import { isSameDevice } from './runtimeEndpointReset';
 import { useAppFontEffects } from './useAppFontEffects';
 import { useFontsReady } from './useFontsReady';
 import { hasPendingSessionLink, useDeepLinkSource } from './deepLinkNavigation';
@@ -122,7 +123,8 @@ import {
   useIpadPanelSlide,
   useIpadSidebarResize,
 } from './ipadSidebarResize';
-import { ReceivedPagePanel } from '@/components/chat/sharePages/received/ReceivedPagePanel';
+import { SharedPageView } from '@/components/chat/sharePages/inbox/SharedPageView';
+import { sharedPageTarget, type SharedPageRoute } from '@/components/chat/sharePages/pageRoute';
 import { focusChatInput } from '@/components/chat/composer/editor/dom';
 import { LazyPluginPane } from '@/components/layout/LazyPluginPane';
 
@@ -154,7 +156,7 @@ const MobileShell: React.FC<{
   const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
   const { workspaceTab, setWorkspaceTab, openWorkspace, lead } = useMobileWorkspaceTab(setWorkspaceOpen);
   const [openPlan, setOpenPlan] = React.useState<MobilePlan | null>(null);
-  const [openReceivedPage, setOpenReceivedPage] = React.useState<{ receivedId: string; title: string } | null>(null);
+  const [openReceivedPage, setOpenReceivedPage] = React.useState<{ route: SharedPageRoute; title: string } | null>(null);
 
   const [settingsInitialMobileStage, setSettingsInitialMobileStage] = React.useState<'nav' | 'page-content'>('nav');
   const [changesRequest, setChangesRequest] = React.useState<{ diff: MobileChangesInitialDiff } | { commit: MobileChangesCommitRequest } | null>(null);
@@ -364,7 +366,7 @@ const MobileShell: React.FC<{
     openFiles: () => openFilesSurface(),
     openSourceBoard: () => openSurface('board'),
     openPlan: setOpenPlan,
-    openReceivedPage: setOpenReceivedPage,
+    openSharedPage: (route, title) => setOpenReceivedPage({ route, title }),
   }), [showChat, openChangesSurface, openFilesSurface, openSurface]);
 
   const chatMainRef = React.useRef<HTMLElement>(null);
@@ -608,28 +610,26 @@ const MobileShell: React.FC<{
         ) : null}
 
         {openReceivedPage ? (
-          <MobileFullscreenSurface
-            open
+          <SharedPageView
+            key={sharedPageTarget(openReceivedPage.route)}
+            route={openReceivedPage.route}
+            title={openReceivedPage.title}
             variant={surfaceVariant}
             onClose={() => setOpenReceivedPage(null)}
-            ariaLabel={openReceivedPage.title}
-            title={openReceivedPage.title}
-          >
-            <ErrorBoundary>
-              <ReceivedPagePanel
-                receivedId={openReceivedPage.receivedId}
-                onAddedToChat={() => {
-                  flushSync(() => {
-                    setOpenReceivedPage(null);
-                    closeWorkspace();
-                  });
-                  const pill = document.querySelector<HTMLElement>('[data-composer-morph-prompt="true"]');
-                  if (pill) pill.click();
-                  else focusChatInput();
-                }}
-              />
-            </ErrorBoundary>
-          </MobileFullscreenSurface>
+            onAddedToChat={() => {
+              flushSync(() => {
+                setOpenReceivedPage(null);
+                closeWorkspace();
+              });
+              const pill = document.querySelector<HTMLElement>('[data-composer-morph-prompt="true"]');
+              if (pill) pill.click();
+              else focusChatInput();
+            }}
+            onOpenedChat={() => {
+              setOpenReceivedPage(null);
+              closeWorkspace();
+            }}
+          />
         ) : null}
 
         {guestPage ? (
@@ -898,18 +898,10 @@ function MobileAppContent({ apis, hasRuntimeEndpoint }: MobileAppProps & { hasRu
 
   React.useEffect(() => {
     return subscribeRuntimeEndpointChanged((detail) => {
-      logMobileConnectEvent('endpoint:changed', {
-        runtimeKey: detail.runtimeKey || 'none',
-        previousRuntimeKey: detail.previousRuntimeKey || 'none',
-        connected: Boolean(detail.apiBaseUrl),
-      });
-      const sameDevice = Boolean(detail.runtimeKey) && detail.runtimeKey === detail.previousRuntimeKey;
-      if (sameDevice) {
-        reconnectAppForTransportSwitch();
+      if (isSameDevice(detail)) {
         bumpTransportSwitch();
         return;
       }
-      resetAppForRuntimeEndpointChange(detail);
       setActiveSurface(null);
       setRuntimeEndpointEpoch((epoch) => epoch + 1);
       setConnectionEpoch((epoch) => epoch + 1);
@@ -1190,6 +1182,7 @@ function MobileAppContent({ apis, hasRuntimeEndpoint }: MobileAppProps & { hasRu
 }
 
 export function MobileApp(props: MobileAppProps) {
+  useMobileRuntimeReset();
   const endpoint = React.useSyncExternalStore(
     (notify) => subscribeRuntimeEndpointChanged(() => notify()),
     getRuntimeApiBaseUrl,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ReceivedPagesTab } from '@/components/chat/sharePages/received/ReceivedPagesTab';
+import { PagesTab } from '@/components/chat/sharePages/inbox/PagesTab';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatShortcutForDisplay } from '@/lib/shortcuts';
 
@@ -66,10 +66,11 @@ import { CLOSED_ZONE_VIEW, CONTEXT_ZONE_DEFAULT_WIDTH, getZoneView, isZoneShown,
 import { registerCloseTabTarget } from '@/lib/closeTabTarget';
 import { useClosingZoneTab } from './useClosingZoneTab';
 import { ZoneMoveMenuItems } from './ZoneMoveMenuItems';
-import { beginZoneDrag, cancelZoneDrag, finishZoneDrag, startZoneDragGesture, updateZoneDrag } from './zoneDrag';
-import { setZoneBody, setZoneHeaderSlot } from './zoneHosts';
+import { useStableCallback } from '@/hooks/useStableCallback';
+import { startPointerZoneDrag, startZoneDragGesture } from './zoneDrag';
+import { setZoneBody, setZoneHeaderSlot, useZoneHostsStore } from './zoneHosts';
 import { useOpenUntilSettled, useOpenWhenSettled } from '@/hooks/useOpenUntilSettled';
-import { isZoneExposed } from './zoneInteractiveContext';
+import { isZoneExposed, messageBoxKeepsFocus } from './zoneInteractiveContext';
 import { ContextZoneWindowButtons } from './ContextZoneWindowButtons';
 import { REPOSITORY_KIND_ICONS } from '@/components/references/referencePickerItems';
 import { ContextPanelRevealMenuItem } from './ContextPanelRevealMenuItem';
@@ -393,7 +394,7 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
   );
   const showsEditor = hasOpenEditorFile && (contextEditorVisible || !contextEditorTreeVisible);
   const isTreeOnly = !isVertical && activeTab?.mode === 'file' && !showsEditor;
-  const isExpanded = Boolean(isOpen && zoneView.expanded && !isTreeOnly && !variant);
+  const isExpanded = useUIStore((state) => isOpen && state.expandedContextZone === zone && !isTreeOnly && !variant);
   const manualSize = useUIStore((state) => state.contextZoneSizes[zone]);
   const desiredSize = isTreeOnly
     ? contextEditorTreeWidth
@@ -503,7 +504,7 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
     }
 
     const frame = window.requestAnimationFrame(() => {
-      focusSinkRef.current?.focus({ preventScroll: true });
+      if (!messageBoxKeepsFocus()) focusSinkRef.current?.focus({ preventScroll: true });
     });
 
     wasOpenRef.current = true;
@@ -806,45 +807,27 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
   }, [directoryKey, tabT, tabs, zone]);
 
   const [headerEl, setHeaderEl] = React.useState<HTMLElement | null>(null);
-  const handleHeaderPointerDown = React.useCallback((event: PointerEvent) => {
-    if (!activeTab || event.button !== 0 || event.pointerType === 'touch') return;
+  const headerDragCancelRef = React.useRef<(() => void) | null>(null);
+  const handleHeaderPointerDown = useStableCallback((event: PointerEvent) => {
+    if (!headerEl || !activeTab || event.button !== 0 || event.pointerType === 'touch') return;
     if (event.target instanceof Element && event.target.closest(HEADER_DRAG_EXCLUDED)) return;
-    const mode = activeTab.mode;
-    const label = getModeLabel(mode, tabT);
-    const start = { x: event.clientX, y: event.clientY };
-    let dragging = false;
-    const onMove = (moveEvent: PointerEvent) => {
-      const point = { x: moveEvent.clientX, y: moveEvent.clientY };
-      if (!dragging) {
-        if (Math.hypot(point.x - start.x, point.y - start.y) < HEADER_DRAG_DISTANCE_PX) return;
-        dragging = beginZoneDrag({ mode, label, from: zone });
-        if (!dragging) return;
-      }
-      updateZoneDrag(point);
-    };
-    const stop = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
-      window.removeEventListener('blur', onCancel);
-    };
-    const onUp = () => {
-      stop();
-      if (dragging) finishZoneDrag(directoryKey);
-    };
-    const onCancel = () => {
-      stop();
-      if (dragging) cancelZoneDrag();
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
-    window.addEventListener('blur', onCancel);
-  }, [activeTab, directoryKey, tabT, zone]);
+    headerDragCancelRef.current?.();
+    headerDragCancelRef.current = startPointerZoneDrag(
+      headerEl,
+      event,
+      { mode: activeTab.mode, label: getModeLabel(activeTab.mode, tabT), from: zone },
+      directoryKey,
+      HEADER_DRAG_DISTANCE_PX,
+    );
+  });
   React.useEffect(() => {
     if (!headerEl) return undefined;
     headerEl.addEventListener('pointerdown', handleHeaderPointerDown);
-    return () => headerEl.removeEventListener('pointerdown', handleHeaderPointerDown);
+    return () => {
+      headerEl.removeEventListener('pointerdown', handleHeaderPointerDown);
+      headerDragCancelRef.current?.();
+      headerDragCancelRef.current = null;
+    };
   }, [handleHeaderPointerDown, headerEl]);
 
   const header = (
@@ -961,6 +944,7 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
   const panelInert = isOpen ? contentHidden : !contentShown;
   const isClosing = !isOpen && contentShown;
   const isClosedAtRest = !isOpen && !contentShown && variant !== 'center';
+  const skipsRendering = useZoneHostsStore((state) => state.browserPagesZone !== zone) && isClosedAtRest;
   const activeNonChatContent = activeTab?.mode === 'context'
         ? <ContextPanelHeaderSlotProvider value={headerSlotEl}><ContextPanelContent visible={contentShown} /></ContextPanelHeaderSlotProvider>
         : activeTab?.mode === 'pr'
@@ -982,14 +966,13 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
             : activeTab?.mode === 'workflows'
                 ? <ContextPanelHeaderSlotProvider value={headerSlotEl}><WorkflowsPanel directory={effectiveDirectory || null} /></ContextPanelHeaderSlotProvider>
             : activeTab?.mode === 'pages' && !activeTab.targetPath
-                ? <ReceivedPagesTab />
+                ? <PagesTab />
         : null;
 
-  const panelStyle: React.CSSProperties | undefined = variant === 'center'
-    ? undefined
-    : isVertical
-      ? { maxHeight: '100%' }
-      : { maxWidth: '100%' };
+  const panelStyle: React.CSSProperties | undefined = variant === 'center' ? undefined : {
+    ...(isVertical ? { maxHeight: '100%' } : { maxWidth: '100%' }),
+    ...(isClosedAtRest ? { clipPath: 'none', overflowClipMargin: '0px' } : null),
+  };
 
   const cardStyle: React.CSSProperties = {
     ...(variant === 'center' && isVertical
@@ -997,7 +980,7 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
       : isVertical
         ? { width: leftZoneShown ? '100%' : 'calc(100% - var(--oc-sidebar-gap, 0.5rem))' }
         : null),
-    contentVisibility: isClosedAtRest ? 'hidden' : undefined,
+    contentVisibility: skipsRendering ? 'hidden' : undefined,
   };
 
   return (

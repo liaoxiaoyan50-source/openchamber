@@ -28,7 +28,7 @@ public class UbuntuRuntimeProvisionerTest {
     public void pinsNodeBunAndPublishedOpenChamberPackageVersions() {
         assertEquals("26.15.1", UbuntuRuntimeProvisioner.NODE_VERSION);
         assertEquals("1.4.5", UbuntuRuntimeProvisioner.BUN_VERSION);
-        assertEquals("2.11.0", UbuntuRuntimeProvisioner.OPENCHAMBER_VERSION);
+        assertEquals("2.12.0", UbuntuRuntimeProvisioner.OPENCHAMBER_VERSION);
         assertTrue(UbuntuRuntimeProvisioner.NODE_SHA256.length() == 64);
         assertTrue(UbuntuRuntimeProvisioner.BUN_SHA256.length() == 64);
         assertTrue(UbuntuRuntimeProvisioner.NODE_URL.endsWith("node-v26.15.1-linux-arm64.tar.xz"));
@@ -112,7 +112,7 @@ public class UbuntuRuntimeProvisionerTest {
         assertTrue(script.contains("OPENCHAMBER_PTY_OK"));
         assertTrue(script.contains("OPENCHAMBER_PTY_VERIFY_FAILED"));
         assertTrue(script.contains("runtime_revision=2"));
-        assertTrue(script.contains("@openchamber/web@2.11.0"));
+        assertTrue(script.contains("@openchamber/web@2.12.0"));
         assertTrue(script.contains(UbuntuRuntimeProvisioner.READY_MARKER));
         assertTrue(script.contains("mount -o bind"));
         assertTrue(script.contains("/storage/emulated/0"));

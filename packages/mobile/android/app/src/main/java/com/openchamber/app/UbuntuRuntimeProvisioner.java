@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
 final class UbuntuRuntimeProvisioner {
     static final String NODE_VERSION = "26.15.1";
     static final String BUN_VERSION = "1.4.5";
-    static final String OPENCHAMBER_VERSION = "2.11.0";
+    static final String OPENCHAMBER_VERSION = "2.12.0";
 
     static final String NODE_URL =
         "https://nodejs.org/dist/v" + NODE_VERSION + "/node-v" + NODE_VERSION + "-linux-arm64.tar.xz";
@@ -429,7 +429,7 @@ final class UbuntuRuntimeProvisioner {
             return value.contains("node=" + NODE_VERSION)
                 && value.contains("bun=" + BUN_VERSION)
                 && value.contains("openchamber=" + OPENCHAMBER_VERSION)
-                && value.contains("runtime_revision=4")
+                && value.contains("runtime_revision=5")
                 && value.contains("offline_bundle=1");
         } catch (IOException error) {
             return false;

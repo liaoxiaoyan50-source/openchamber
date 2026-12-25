@@ -16,8 +16,8 @@ EXPECTED = {
     "ubuntu_version": "24.04.5",
     "node_version": "26.15.1",
     "bun_version": "1.4.5",
-    "openchamber_version": "2.11.0",
-    "runtime_revision": "4",
+    "openchamber_version": "2.12.0",
+    "runtime_revision": "5",
     "health_route_overlay": "1",
 }
 

@@ -1,3 +1,4 @@
+import { tourI18n } from './tour.i18n';
 import type { I18nKey } from './en';
 import { settingsDict } from './ko.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
@@ -29,6 +30,7 @@ import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
+import { windowTransparencyFailureI18n } from './window-transparency-failure.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
@@ -41,6 +43,7 @@ import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
 import { machineUsageI18n } from './machine-usage.i18n';
 import { openCodeProxyI18n } from './opencode-proxy.i18n';
 import { workStatusAccountsI18n } from './work-status-accounts.i18n';
+import { workStatusLayoutI18n } from './work-status-layout.i18n';
 import { compactionSettingsI18n } from './compaction-settings.i18n';
 import { usageAccountSourceI18n } from './usage-account-source.i18n';
 import { heapSnapshotI18n } from './heap-snapshot.i18n';
@@ -71,6 +74,7 @@ import { sidebarSectionsI18n } from './sidebar-sections.i18n';
 import { worktreeArchiveI18n } from './worktree-archive.i18n';
 import { operatorChildrenI18n } from './operator-children.i18n';
 import { leadI18n } from './lead.i18n';
+import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
 import { overviewI18n } from './overview.i18n';
@@ -243,6 +247,7 @@ export const dict: Record<I18nKey, string> = {
   'gitView.publish.cancelled': 'push를 취소했습니다. 아무것도 보내지 않았습니다.',
   'gitView.publish.succeeded': 'push 완료',
   ...linearIssuePickerI18n.ko,
+  ...tourI18n.ko,
   ...machineWorkI18n.ko,
   ...referencePickerI18n.ko,
   ...repositoryDiscussionsI18n.ko,
@@ -271,6 +276,7 @@ export const dict: Record<I18nKey, string> = {
   ...updateCheckErrorsI18n.ko,
   ...secretRequestI18n.ko,
   ...folderGoneI18n.ko,
+  ...windowTransparencyFailureI18n.ko,
   ...questionsInChatI18n.ko,
   ...sessionNoticesI18n.ko,
   ...settingsHintsI18n.ko,
@@ -283,6 +289,7 @@ export const dict: Record<I18nKey, string> = {
   ...machineUsageI18n.ko,
   ...openCodeProxyI18n.ko,
   ...workStatusAccountsI18n.ko,
+  ...workStatusLayoutI18n.ko,
   ...compactionSettingsI18n.ko,
   ...usageAccountSourceI18n.ko,
   ...heapSnapshotI18n.ko,
@@ -311,6 +318,7 @@ export const dict: Record<I18nKey, string> = {
   ...worktreeArchiveI18n.ko,
   ...operatorChildrenI18n.ko,
   ...leadI18n.ko,
+  ...squadI18n.ko,
   ...syncedItemsI18n.ko,
   ...omniSearchI18n.ko,
   ...overviewI18n.ko,
@@ -811,6 +819,7 @@ export const dict: Record<I18nKey, string> = {
   'sessions.sidebar.activity.chatsEmpty': '아직 채팅이 없습니다.',
   'sessions.sidebar.timeline.noSessionsYet': '아직 세션 없음',
   'chat.chatInput.chooseProject': '프로젝트 선택',
+  'chat.chatInput.noProject': '프로젝트 없음',
   'sessions.sidebar.header.projectDisplay.label': '프로젝트 표시',
   'sessions.sidebar.header.projectDisplay.all': '모든 프로젝트',
   'sessions.sidebar.header.listGrouping.label': '세션',
@@ -988,8 +997,6 @@ export const dict: Record<I18nKey, string> = {
   'sessions.sidebar.dialogs.deleteFolder.withManySubfolders': '"{folderName}" 및 하위 폴더 {count}개가 삭제됩니다. 안의 세션은 삭제되지 않습니다.',
   'sessions.sidebar.dialogs.deleteFolder.withContentsNoSubfolders': '"{folderName}" 폴더가 삭제됩니다. 안의 세션은 삭제되지 않습니다.',
   'sessions.sidebar.dialogs.deleteFolder.single': '"{folderName}" 폴더가 영구 삭제됩니다.',
-  'sessions.sidebar.dialogs.deleteResult.singleFailedToDelete': '세션 {count}개를 삭제할 수 없습니다.',
-  'sessions.sidebar.dialogs.deleteResult.manyFailedToDelete': '세션 {count}개를 삭제할 수 없습니다.',
   'sessions.sidebar.dialogs.deleteResult.removedFromDate': '모든 세션에서 제거됨 ({dateLabel}).',
   'sessions.sidebar.dialogs.deleteResult.tryAgain': '잠시 후 다시 시도하세요.',
   'sessions.sidebar.dialogs.worktreeDelete.descriptionNoLinked': '선택한 워크트리를 제거합니다.',
@@ -1012,6 +1019,7 @@ export const dict: Record<I18nKey, string> = {
   'sessions.sidebar.session.unshare.error': '세션 공유 해제 실패',
   'sessions.sidebar.session.delete.success': '세션 삭제됨',
   'sessions.sidebar.session.delete.error': '세션 삭제 실패',
+  'sessions.sidebar.session.delete.undo': '실행 취소',
   'sessions.sidebar.session.archive.success': '세션 보관됨',
   'sessions.sidebar.session.archive.undo': '실행 취소',
   'sessions.sidebar.session.archive.error': '세션 보관 실패',
@@ -1067,7 +1075,6 @@ export const dict: Record<I18nKey, string> = {
   'sessions.sidebar.folderItem.deleteArchivedInFolderAria': '폴더 {folderName}의 보관된 세션 삭제',
   'sessions.sidebar.folderItem.deleteFolderAria': '폴더 {folderName} 삭제',
   'sessions.sidebar.folderItem.emptyFolder': '비어 있음 폴더',
-  'sessions.sidebar.sessionDialogs.ok': '확인',
   'sessions.sidebar.sessionDialogs.linkedSessionSingle': '연결된 세션',
   'sessions.sidebar.sessionDialogs.linkedSessionPlural': '연결된 세션',
   'sessions.sidebar.sessionDialogs.delete.note': '워크트리 디렉터리는 그대로 둡니다. 선택한 세션에 연결된 하위 세션도 제거됩니다.',
@@ -1293,6 +1300,7 @@ export const dict: Record<I18nKey, string> = {
   'gitView.history.renderDiffAnyway': '그래도 렌더링',
   'gitView.history.title': '히스토리',
   'gitView.history.refresh': '새로고침',
+  'gitView.list.title': '목록',
   'gitView.graph.title': '그래프',
   'gitView.integrate.checking': '확인 중…',
   'gitView.integrate.cherryPickAbortedToast': 'Cherry-pick이 중단되었습니다',
@@ -2789,7 +2797,9 @@ export const dict: Record<I18nKey, string> = {
   'chat.questionCard.noLongerPending': '이 질문은 더 이상 응답을 기다리지 않습니다.',
   'chat.questionCard.tryAgain': '잠시 후 다시 시도하세요.',
   'chat.textSelection.toast.noProject': '이 세션의 프로젝트를 찾을 수 없음',
+  'chat.textSelection.toast.remoteNotesUnavailable': '이 노트를 저장할 해당 프로젝트가 여기에 없습니다',
   'chat.textSelection.toast.addToNotesFailed': '메모 추가 실패',
+  'chat.textSelection.toast.addToNotesTooLong': '선택 영역이 {limit}자를 초과합니다. 더 짧은 텍스트를 선택하세요.',
   'chat.textSelection.toast.addToNotesSuccess': '선택한 텍스트를 메모에 추가함',
   'chat.textSelection.toast.addToNotesSummaryFailed': '선택 영역을 요약할 수 없어 선택한 텍스트를 메모에 추가함',
   'chat.textSelection.actions.read': '읽기',
@@ -2858,6 +2868,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.messageBody.tts.stopSpeaking': '읽기 중지',
   'chat.messageBody.tts.readAloud': '소리 내어 읽기',
   'chat.messageBody.tts.readAloudWithProvider': '소리 내어 읽기({provider} 음성)',
+  'chat.messageBody.tts.nothingToRead': '소리 내어 읽을 내용이 없습니다. 코드 블록과 링크는 건너뜁니다.',
   'planView.tts.readAloud': '계획 소리 내어 읽기',
   'planView.tts.stopSpeaking': '읽기 중지',
   'filesView.tts.readAloud': '파일 소리 내어 읽기',
@@ -2949,6 +2960,9 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.toast.imagesSentAsPathsForTextModel': '{model}은(는) 이미지를 읽을 수 없습니다. 메시지에는 {files} 대신 파일 경로가 전달됩니다.',
   'chat.chatInput.toast.textModelImageSaveFailed': "에이전트가 열 수 있도록 {files}을(를) 저장하지 못했습니다. 메시지가 전송되지 않았습니다. 다시 시도하거나 해당 파일을 읽을 수 있는 모델을 선택하세요.",
   'chat.chatInput.toast.imageCopySaveFailed': '{files}을(를) 저장하지 못했습니다.',
+  'chat.chatInput.uploading': '업로드 중',
+  'chat.chatInput.toast.fileSaveFailed': '{files}을(를) 업로드하지 못했습니다. 다시 시도하세요.',
+  'chat.chatInput.toast.uploadLimit': '서버가 업로드를 거부했습니다(413). 더 작은 파일을 선택하거나 서버 또는 리버스 프록시의 업로드 한도를 늘리세요.',
   'chat.chatInput.toast.someFilesSkipped': '일부 파일을 건너뛰었습니다:\n{summary}',
   'chat.chatInput.toast.sharedFileTooLarge': '너무 큼',
   'chat.chatInput.toast.sharedFileBatchLimit': '공유 크기 한도',
@@ -3086,6 +3100,8 @@ export const dict: Record<I18nKey, string> = {
   'chat.modelControls.customPrompt': '사용자 지정 프롬프트',
   'chat.modelControls.selectModel': '모델 선택',
   'chat.modelControls.thinking': '추론',
+  'chat.modelControls.copyId': '모델 ID 복사',
+  'chat.modelControls.idCopied': '모델 ID를 복사했습니다',
   'chat.modelControls.inheritedVariantTooltip': '추론: {variant}, 이 모델의 기본값',
   'chat.modelControls.rememberedVariantTooltip': '추론: {variant}, 이 모델에서 마지막으로 사용함',
   'chat.modelControls.default': '기본값',
@@ -3655,6 +3671,7 @@ export const dict: Record<I18nKey, string> = {
   'updateDialog.fallback.runAsRoot': '서버에서 root로 실행:',
   'updateDialog.error.npmPermissionDenied': '{directory}에 쓸 수 없습니다.',
   'updateDialog.desktopHostInstall': 'OpenChamber {version}을(를) 사용할 수 있습니다. 실행 중인 컴퓨터에서 업데이트하세요.',
+  'updateDialog.containerInstall': 'OpenChamber {version}을(를) 사용할 수 있습니다. 이 서버는 컨테이너에서 실행되며, 업데이트 후 다시 시작되는지 OpenChamber가 확인할 수 없습니다. 컨테이너를 실행하는 컴퓨터에서 업데이트하세요. 새 버전의 이미지를 가져오거나 빌드한 뒤 컨테이너를 다시 만드세요. 컨테이너 안에 패키지 관리자로 OpenChamber를 설치했다면 docker exec로 같은 패키지 관리자를 사용해 새 버전을 설치한 다음 docker restart를 실행하세요.',
   'updateDialog.openCodeTooOld': 'OpenChamber {version}에는 OpenCode {required}이(가) 필요합니다. 이 서버는 {current}입니다. 먼저 OpenCode를 업데이트하세요.',
   'updateDialog.actions.copyCommand': '명령어 복사',
   'updateDialog.actions.copied': '복사 완료!',
@@ -3802,6 +3819,7 @@ export const dict: Record<I18nKey, string> = {
   'contextFileOpen.failure.tooLargeSize': '{limit} 초과 · {size}',
   'contextFileOpen.failure.missing': '{name}을(를) 찾을 수 없습니다',
   'contextFileOpen.failure.unreadable': '{name}을(를) 열 수 없습니다',
+  'contextFileOpen.failure.ambiguous': '{name}과(와) 일치하는 파일이 여러 개 있습니다',
   'quota.window.5h': '5시간',
   'quota.reset.inDuration': '{duration} 후',
   'quota.reset.lessThanMinute': '1분 이내',
@@ -3861,14 +3879,11 @@ export const dict: Record<I18nKey, string> = {
   'chat.workStatus.subagent.needsPermission': '권한 필요',
   'chat.workStatus.subagent.askedQuestion': '질문함',
   'chat.workStatus.section.contextBreakdown': '컨텍스트 소스',
-  'chat.workStatus.breakdown.skills': '스킬',
   'chat.workStatus.breakdown.pinnedNote': '노트',
   'chat.workStatus.breakdown.unpin': '컨텍스트에서 고정 해제',
   'chat.workStatus.breakdown.pinnedPlan': '계획',
-  'chat.workStatus.breakdown.memory': '에이전트 메모리',
   'chat.workStatus.breakdown.pinnedKnowledgeSingle': '{count}개 고정',
   'chat.workStatus.breakdown.pinnedKnowledgePlural': '{count}개 고정',
-  'chat.workStatus.breakdown.mcp': 'MCP 서버',
   'chat.workStatus.action.openChanges': '변경 사항 열기',
   'chat.workStatus.action.openGit': 'Git 패널 열기',
   'chat.workStatus.action.openPr': '풀 리퀘스트 열기',
@@ -3923,24 +3938,6 @@ export const dict: Record<I18nKey, string> = {
   'chat.workStatus.pinned.unpin': '고정 해제',
   'chat.workStatus.pinned.reveal': '메시지로 이동',
   'chat.workStatus.pinned.unpinFailed': '고정을 해제하지 못했습니다',
-  'chat.workStatus.section.openDecisions': '열린 결정',
-  'chat.workStatus.openDecisions.untitledBlock': '답변 속 선택지',
-  'chat.workStatus.openDecisions.untitledPage': '페이지',
-  'chat.workStatus.openDecisions.locating': '페이지, 찾는 중…',
-  'chat.workStatus.openDecisions.hiddenByRevert': '되돌리기로 숨겨짐',
-  'chat.workStatus.openDecisions.notFound': '이 세션에서 찾을 수 없음',
-  'chat.workStatus.openDecisions.scanning': '메시지를 읽는 중…',
-  'chat.workStatus.openDecisions.rechecking': '다시 확인하는 중…',
-  'chat.workStatus.openDecisions.checking': '일부 답변을 아직 확인하는 중',
-  'chat.workStatus.openDecisions.unknown': '일부 답변을 확인하지 못했습니다',
-  'chat.workStatus.openDecisions.error': '메시지를 읽지 못했습니다',
-  'chat.workStatus.openDecisions.retry': '다시 시도',
-  'chat.workStatus.openDecisions.incomplete': '이전 메시지를 아직 확인하지 않았습니다',
-  'chat.workStatus.openDecisions.checkOlder': '이전 항목 확인',
-  'chat.workStatus.openDecisions.pagesLoading': '열린 페이지를 불러오는 중',
-  'chat.workStatus.openDecisions.pagesFailed': '열린 페이지를 읽지 못했습니다',
-  'chat.workStatus.openDecisions.pagesUnavailable': '여기서는 페이지를 사용할 수 없습니다',
-  'chat.workStatus.openDecisions.none': '열린 결정 없음',
   'chat.workStatus.action.openContext': '컨텍스트 패널 열기',
   'chat.workStatus.section.linkedIssues': '연결됨',
   'chat.workStatus.linkedIssues.openOnProvider': '{provider}에서 {reference} 열기',

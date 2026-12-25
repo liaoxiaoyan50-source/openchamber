@@ -13,6 +13,8 @@ import { useAuthSessionStore } from '@/lib/runtime-auth-expiry';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import type { QueuedMessage } from '@/stores/messageQueueStore';
 import { useConfigStore } from '@/stores/useConfigStore';
+import { useProjectsStore } from '@/stores/useProjectsStore';
+import { useInputStore } from '@/sync/input-store';
 import { toast } from '@/components/ui';
 import type { SpaceTarget } from '@/lib/spaces/space-model-offer';
 import type { SpaceEntry } from '@/lib/spaces/spaces-api';
@@ -21,6 +23,8 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 import { ChildStoreManager } from '@/sync/child-store';
 import { setActionRefs } from '@/sync/session-actions';
 import { setSyncRefs } from '@/sync/sync-refs';
+import type { ComposerReference } from '../composerReferences';
+import { sharedPageChipFor } from '../../sharePages/received/addReceivedPageToChat';
 import { createComposerText } from '../state/composerText';
 import { useParallelComposer } from '../parallel/useParallelComposer';
 import type { ComposerSendHandlers } from './composerSendHandlers';
@@ -70,6 +74,7 @@ type SentCall = {
 };
 
 let submission: ReturnType<typeof useComposerSubmission>;
+let parallelComposer: ReturnType<typeof useParallelComposer>;
 let dom: ReturnType<typeof installHookTestDom>;
 let root: Root;
 let childStores: ChildStoreManager;
@@ -87,6 +92,8 @@ const sendHandlers: ComposerSendHandlers = {
 };
 
 type ProbeProps = {
+    references?: ComposerReference[];
+    reveal?: React.Dispatch<React.SetStateAction<string | null>>;
     text: string;
     sessionPhase: 'idle' | 'busy' | 'retry';
     queuedMessages?: QueuedMessage[];
@@ -94,10 +101,13 @@ type ProbeProps = {
     sessionId?: string;
     directory?: string;
     filesToSend?: string[];
+    uploadTarget?: 'btw' | 'parallel';
     spaceTarget?: SpaceTarget | null;
 };
 
 function Probe({
+    references = [],
+    reveal,
     text,
     sessionPhase,
     queuedMessages = [],
@@ -105,17 +115,19 @@ function Probe({
     sessionId = PARENT_ID,
     directory = DIR,
     filesToSend = [],
+    uploadTarget,
     spaceTarget = null,
 }: ProbeProps) {
     const composerText = React.useMemo(() => createComposerText(text), [text]);
     liveText = composerText;
     const parallel = useParallelComposer({
-        enabled: false,
-        draftOpen: false,
+        enabled: uploadTarget === 'parallel',
+        draftOpen: uploadTarget === 'parallel',
         draftProjectId: null,
         text: composerText,
         setMessage: () => {},
     });
+    parallelComposer = parallel;
     const runtimeKey = getRuntimeKey();
     const identity = React.useMemo(
         () => ({ runtimeKey, directory, sessionId }),
@@ -155,7 +167,7 @@ function Probe({
         inlineContext: {
             isMobileCommentOpen: () => false,
             hasDrafts: false,
-            attachmentsToSend: () => filesToSend.map((filename) => ({
+            attachmentsToSend: () => uploadTarget ? useInputStore.getState().attachedFiles : filesToSend.map((filename) => ({
                 id: filename,
                 filename,
                 dataUrl: 'data:image/png;base64,aW1hZ2U=',
@@ -175,7 +187,7 @@ function Probe({
             hasQueuedMessages: queuedMessages.length > 0,
         },
         sessionScope: {
-            isBtwActive: false,
+            isBtwActive: uploadTarget === 'btw',
             currentSessionId: sessionId,
             btwPanel: {
                 btwSessionId: null,
@@ -225,9 +237,10 @@ function Probe({
             },
         },
         selection: {
-            effectiveBtwSelection: { model: null, agent: undefined, variant: undefined },
+            effectiveBtwSelection: { model: uploadTarget === 'btw' ? { providerId: 'prov', modelId: 'viewer' } : null, agent: undefined, variant: undefined },
             currentProviderId: 'prov',
             currentModelId: 'mod',
+            currentModelMetadata: undefined,
             currentAgentName: 'build',
             currentVariant: undefined,
             mailboxTarget: null,
@@ -236,7 +249,8 @@ function Probe({
             readSessionMentionsBeforeSend: async () => true,
             guestCommands: [],
             availableSkills: [],
-            linkedReferences: [],
+            linkedReferences: references,
+            setOpenSharedPageKey: reveal ?? (() => {}),
             referenceLinksIn: () => [],
             sessionMentionsIn: () => [],
         },
@@ -316,6 +330,17 @@ afterEach(() => {
     replySpy.mockRestore();
     useSpacesStore.getState().resetForRuntimeSwitch();
     dom.restore();
+});
+
+test('an open page still waiting for its document keeps the message in the composer and reveals the page', async () => {
+    const text = 'check https://share.test/p/rp_1';
+    const reference = sharedPageChipFor({ receivedId: 'rp_1', host: 'share.test', opened: true, title: 'Review' });
+    const revealed: React.SetStateAction<string | null>[] = [];
+    renderProbe({ text, sessionPhase: 'idle', references: [reference], reveal: (key) => revealed.push(key) });
+    await act(async () => { await submission.handleSubmit(); });
+    expect(revealed).toEqual(['shared-page:rp_1']);
+    expect(sentCalls).toEqual([]);
+    expect(liveText.get()).toBe(text);
 });
 
 describe('useComposerSubmission with waiting ownWork worker (#8474)', () => {
@@ -483,6 +508,42 @@ describe('useComposerSubmission overlapping send (#8939)', () => {
             session: [makeSession(PARENT_ID), makeSession(OTHER_ID)],
         });
     });
+
+    for (const uploadTarget of ['btw', 'parallel'] as const) {
+        test(`${uploadTarget} keeps small media for the receiving model even when the parent only accepts text`, async () => {
+            const config = useConfigStore.getState();
+            const projects = useProjectsStore.getState();
+            const input = useInputStore.getState();
+            useProjectsStore.setState({ projects: [{ id: 'project', path: DIR }], activeProjectId: 'project' });
+            useConfigStore.setState({
+                currentProviderId: 'prov', currentModelId: 'mod',
+                getModelMetadata: (providerId, id) => ({ providerId, id, modalities: { input: id === 'viewer' ? ['text', 'video'] : ['text'] } }),
+            });
+            const error = spyOn(toast, 'error').mockReturnValue('failed');
+            const save = spyOn(input, 'saveAttachmentsHeldForSend').mockResolvedValue(['clip.mp4']);
+            try {
+                input.setAttachedFiles([{
+                    id: 'clip', file: new File(['video'], 'clip.mp4', { type: 'video/mp4' }), filename: 'clip.mp4', mimeType: 'video/mp4',
+                    size: 5, source: 'local', dataUrl: 'data:video/mp4;base64,dmlkZW8=', saveOnSend: true,
+                }]);
+                renderProbe({ text: 'Watch [clip.mp4]', sessionPhase: 'idle', uploadTarget });
+                if (uploadTarget === 'parallel') {
+                    act(() => parallelComposer.enter());
+                    act(() => parallelComposer.addModel({ providerID: 'prov', modelID: 'viewer' }));
+                }
+                await act(async () => { await submission.handleSubmit(); });
+                expect(save).toHaveBeenCalledTimes(1);
+                expect(save.mock.calls[0][3]?.mediaInputs).toContain('video');
+                expect(sentCalls).toEqual([]);
+            } finally {
+                save.mockRestore();
+                error.mockRestore();
+                useInputStore.setState(input, true);
+                useConfigStore.setState(config, true);
+                useProjectsStore.setState(projects, true);
+            }
+        });
+    }
 
     test('a second Enter during intake sends the message and its image once', async () => {
         const intake = deferred<boolean>();

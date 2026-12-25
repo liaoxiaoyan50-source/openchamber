@@ -17,8 +17,8 @@ terminal has no session to deliver into.
 ## Files
 
 - `runtime.ts` — `createDispatchResultsRuntime(...)`: pending entries,
-  persistence, the delivery loop, event handling; plus the pure
-  `readDispatchOutcome`. `message.ts` holds `buildDispatchResultMessage`, the
+  persistence, the delivery loop, event handling. `turns.ts` holds the pure
+  `readDispatchOutcome` and the turns after a cursor. `message.ts` holds `buildDispatchResultMessage`, the
   one builder of the `<openchamber-session>` block for a local child and for a
   machine's (`machine="<name>"` and `metadata.origin` when a hub delivers it),
   `createMessageId` and `escapeAttribute`; `runtime.ts` re-exports them.
@@ -50,10 +50,14 @@ out of results.
   a reported status, the watch over a wait, the messages sent into the
   child (*Delivery by status*), and the report tool for a child made before it
   (*Children made before the report tool*).
+- `asked.ts` — the messages the parent sent after the creating prompt, and
+  which turn took each one in (*An answer to the parent's own message*).
 - `team-standing.ts` — who of a lead's sessions works, waits or has stopped,
   the early release of its batch and the words for it (*Delivery*).
 - `tick-timers.ts` — the one timer per session. A timer an event armed is never
   put off by a poll.
+- `parent-delivery.ts` — sends one minted result to its owner: the outbox, Watch
+  or the parent session, with the 409 rules (*Delivery*).
 - `result-text.ts`, `own-work.ts`, `store.ts` — message bodies, what a session
   still runs, and the locked file store.
 - `bound-wait.ts` — what a waiting report is bound to: binding the ids a child
@@ -104,7 +108,7 @@ its optional runtime behavior; passing `undefined` preserves the existing timeou
 
 ## Entry and persistence
 
-`{ id, parentSessionId, sessionId, dispatchedAt, afterIdleId?, messageId?, follow?, awaitingTurn?, targetIdleId?, held?, watching?, outgoing?, reportAt?, silent?, waiting?, episode?, interim?, promptedAt?, checkIn?, reminded?, unreported?, statusNote? }` in
+`{ id, parentSessionId, sessionId, dispatchedAt, afterIdleId?, messageId?, reportId?, follow?, awaitingTurn?, targetIdleId?, held?, watching?, outgoing?, reportAt?, silent?, waiting?, episode?, interim?, promptedAt?, checkIn?, reminded?, unreported?, statusNote? }` in
 `<data-dir>/dispatch-results.json`, written atomically through a serialized
 write chain, owner-readable only. A file lock serializes writers across server
 processes. Each write updates only the entries changed by that operation and
@@ -203,6 +207,21 @@ parent runs says itself whether it is done or waiting (*Delivery by status*).
 
 ## Delivery
 
+### Why context comes from the reporting machine
+
+The last measured assistant step before the report's idle marker gives the
+window size. A successful compaction invalidates earlier readings, also an
+idle compaction after the reported turn: the reading is taken at the newest
+idle record standing for that turn (`latestIdleId`). Assignment
+and session totals measure spend across steps and stay separate. Only the
+worker's directory knows the answering model's limit. OpenCode 2.6.6 sets
+`cursor.next` on every nonempty message page. Its SQL query filters before
+applying the requested limit, so a shorter page covers the full history.
+At the limit, read one page filtered to compactions. Omit the count if that
+page also reaches the limit or the read fails. Both optional reads share
+250 ms. Omit unavailable figures and keep the original answer intact. The
+line travels inside the envelope so Watch and older hubs keep it on replay.
+
 Before posting to a local owner, offer the minted report to `../watch`.
 Acceptance commits the original report and replaces the POST. The follower
 still advances and checks its bound work. An approval that releases a legacy
@@ -228,7 +247,7 @@ A child on another machine is read from the lead's team
 its newest report is older than the lead's newest prompt to it, otherwise by
 that report. Its open turn counts as working, because the hub hears a report
 only when the turn ends. A failed read of any part answers null and releases
-nothing; the batch then goes out at its own time. Pools, workflows and native
+nothing; the batch then goes out at its own time. Squads, workflows and native
 subagents are not part of this check. Watch asks `readTeam` again when it
 sends the batch, and `describeTeam` words the first line from that answer.
 
@@ -273,11 +292,21 @@ sends the batch, and `describeTeam` words the first line from that answer.
 - `id`: minted in OpenCode's `msg_` format at the first attempt and persisted
   before it; when that write fails the minted ids are dropped from memory and
   the attempt waits for the next retry, because an unsaved id would be minted
-  again after a crash and the same run could arrive twice. OpenCode refuses a
-  second admission of the same id (409), so a
-  retry after a crash or a lost response cannot deliver twice; 409 counts as
-  delivered. 404 means the parent is gone and the entry is dropped. A deleted
+  again after a crash and the same run could arrive twice. OpenCode answers HTTP
+  200 with the stored item on an idempotent retry of the same id and session, so
+  a retry after a crash or a lost response cannot deliver twice. HTTP 409 is not
+  treated as delivered: `../opencode/synthetic-conflict.ts` retries the same id
+  once to reconcile OpenCode's concurrent promotion race (which then answers
+  200), and on a second consecutive 409 rotates and persists at most one fresh
+  id for the entry or group before retrying. The first id stays on the entry as
+  `reportId`, in the same write: Watch knows the report by it, so a retry after
+  a restart is not a new report, and an entry that has one rotates no more.
+  404 means the parent is gone and the entry is dropped. A deleted
   parent's entries also go on its `session.deleted` event.
+- A parent that still answers 409 keeps its entries, and the rest of the tick
+  skips them: other parents of the same child get their results, and the
+  session retries with the usual backoff. A refused follower is also kept when
+  the child no longer reports to that parent, because its message is still owed.
 
 ## Sessions a parent runs keep reporting
 
@@ -295,8 +324,8 @@ entries of the pair fold into it. The tick delivers every turn that ended
 after the cursor: turns that ended before one read go out together in one
 message, each with its own body, so a failed turn still says it failed, and the message's state is `error` when any of them failed. Before posting, the follower persists the minted `messageId` with the
 idle record it covers (`targetIdleId`); a retry after a crash resends exactly
-those turns under that id, so OpenCode's 409 acknowledges them, and newer
-turns follow under a new id in the same tick. When the link goes (the user
+those turns under that id, so OpenCode's idempotent 200 acknowledges them, and newer
+turns follow under a new id in the same tick. An idle record whose records since the previous idle record hold a `compaction` and no `assistant`, `user` or `synthetic` record, whatever its outcome, is OpenCode compacting the idle session, not a turn of the child: it is not delivered, gets no status check-in and is no turn after the cursor. A compaction that also started a reply or took in input is a turn as any other, so a failed or stopped turn that took in input is still reported. An idle record with no older idle record in view is never treated as compaction-only. When the page of 50 ends before it shows what its oldest idle record ended, and an entry's cursor is not on that page, one older page is read and joined to it, so neither the compaction nor an answer behind it is misread; a failed read of that page retries the tick. Workflow steps and auto-review do the same with their own baseline (`withOlderRecords`). A compaction-only idle record stands for the newest idle record before it that is a turn (`realIdleId` in `turns.ts`): a report's `afterIdleId`, the newest idle record and a saved cursor are resolved that way where they are compared (the raw cursor still bounds history and retries), since the report tool records the compaction's id when a compaction came just before its turn. `readDispatchOutcome` looks past such records too, down to the caller's baseline, so a compaction neither uses up a one-answer entry nor ends a workflow or auto-review step, and an answer it followed is still found. When the link goes (the user
 took the session over) or the session is archived, the follower is dropped
 without sending what came after. An archived session starts no turn, so its
 `session.archived` event ticks it at once, and its entry leaves the file
@@ -427,9 +456,12 @@ wait and talks to the child:
 A check-in is a synthetic message into the child (`delivery: 'steer'`,
 `resume: true`, metadata `{ source: 'openchamber-check-in', reason, parentSessionID }`,
 `reason` one of `overdue`, `nothing-runs`, `no-status`, `ended`). Its id and text are
-persisted on the entry (`checkIn`) before it is sent, and a 409 counts as
-delivered, so a restart resends the same message once. A check-in counts
-toward the two once OpenCode admitted it (delivered, or 409 on its saved id),
+persisted on the entry (`checkIn`) before it is sent; OpenCode answers 200 on
+an idempotent retry of the saved id, while HTTP 409 reconciles once and rotates
+at most one fresh id on a confirmed conflict (`../opencode/synthetic-conflict.ts`),
+so a restart resends the same message once. A check-in counts
+toward the two once OpenCode admitted it (200 on initial post, reconciliation,
+or conflict recovery),
 not when it is saved; saving moves the wait's clock and keeps the clock it
 replaced (`waitAt`) on the check-in. A saved check-in goes
 out only from a tick that read the child idle with no unused report and no
@@ -446,6 +478,51 @@ again. `done` and `failed` end the wait and its count.
 
 The check-in that says to stop polling (`stop` on it) goes out whatever the
 child did since, unless its newest report is no longer `waiting`.
+
+### An answer to the parent's own message
+
+The quiet rules above cover the prompt that created the session and the turns
+nobody asked for: background results, timers, check-ins. Every later message
+the parent sends is a question or a correction, with or without
+`returnResult`. The first turn that took it in goes to the parent at once with
+`wakesLead`, whatever status the child reports, so it also passes a lead's
+batch when the status is `done`. Later turns are quiet again until the parent
+writes again.
+
+- `waiting`: the note wakes the parent and carries the full answer instead of
+  the pointer.
+- No status while a wait stands: the answer goes out with the line that the
+  child goes on waiting. No reminder, and the wait is not touched.
+- No status and no wait: the one reminder still goes first, so the answer
+  arrives with a status. Without one the kept answer goes out when the
+  reminded turn ends (`held.asked`), not after the work the child still runs.
+
+The wait episode keeps its clock, first estimate, count and overdue handling.
+Quiet turns that ended before the answering one stay in `passed`, so each text
+reaches the parent once.
+
+The entry keeps the messages as `asked`. `session.send` hands over the id
+OpenCode gave the prompt, through `register` with `returnResult` and through
+`noteParentMessage` without it. `noteParentMessage` starts no delivery: it
+marks an entry that exists, so a child created with `returnResult: false`
+stays silent. The tick finds the `user` record with that id, and the first idle
+record after it is the turn that answers, also when something else started that
+turn. OpenCode returns no id for a command, so
+`../openchamber-sessions/command-position.ts` reads the newest record and the
+pending inbox items right before the dispatch call. The command is the first
+`user` record after that position that was not pending, is not signed by an
+agent (`metadata.openchamber.promptedBy`) and is not in `claimed`, the last
+twenty messages already placed. Accepted window: a sibling's command that
+lands during the dispatch call itself can be taken for it. A message
+that is neither on the page nor in the inbox began a turn longer than the
+page, so it belongs to the oldest undelivered turn.
+
+The child can answer before the send is noted here. `quiet` keeps the idle ids
+of the last three turns that passed quietly, and a message found in one of
+them sends that turn's answer late instead of losing it. A child another
+server registered after this one loaded is read from the file before the note
+is given up. When another server
+changed the entry meanwhile, the mark is applied again to the stored one.
 
 ### What a wait episode is
 
@@ -499,7 +576,11 @@ OpenCode and the server list: a shell or job whose job OpenCode lists as
 running, a subagent that is busy or owns a running job, itself or through a
 subagent of its own, a pending session result, a listed wait, a workflow run that has not ended. Once per
 connection to OpenCode (start and every hub reconnect) a bound shell is also
-asked of OpenCode's shell route itself. An item that ended is reported to the
+asked of OpenCode's shell route itself. A command a subagent runs is asked
+there on every read (`own-work.ts`): OpenCode goes on listing it as running after
+a restart that ended it, and the subagent would look at work forever. For the
+same reason a subagent's own subagent counts only while it is busy or owns
+running work. An item that ended is reported to the
 child once, after the same 30 seconds a wake gets to start a turn, counted
 per item (`ended` on
 the item, persisted), in a check-in that says per item what became of it:
@@ -574,6 +655,20 @@ is in the parent's history the next time something real wakes it, and a parent
 that wants the state sooner reads `session.list` with `mine`, which carries
 each child's report.
 
+### Why an answer is known by the message and not by the status
+
+A lead asked a waiting child a question, the child answered and reported
+`waiting` again, and the answer stayed in the child: the note said "its full
+answer is left out" and woke nobody. Without a status the turn passed in
+silence. The status says where the work stands, not whether someone waits for
+this turn. Guessing from the text whether it answers anything would fail both
+ways, and the `returnResult` flag says how a session was set up, while a parent
+that writes to its child again wants to hear back either way. The creating
+prompt is the assignment: `waiting` after it is the normal course and stays
+quiet. `awaitingTurn` could not decide this, since it is set by the creating
+prompt too and any delivered turn clears it, the quiet one before the answer
+included.
+
 ### Why a report is tied to its turn by record order and not by time
 
 The tick reads what runs, the records and the session record one after the
@@ -630,7 +725,8 @@ follower whose child is still the parent's operator child and lacks the rule
 gets the status part of the standing note (`OPERATOR_CHILD_STATUS_NOTE`,
 `resume: false`, so it is read on the child's next turn and starts nothing)
 and then the rule. `statusNote` on the entry holds the note's id from before
-the post, so a retry lands it once (409), and `true` once both are done; a
+the post, so a retry lands it once via OpenCode's idempotent 200 (with 409
+reconciled and rotated once on a confirmed conflict), and `true` once both are done; a
 child that already has the rule is marked done without a note. A failure for
 one child is logged and retried on the next start; the others go on.
 
@@ -716,8 +812,8 @@ put the same answer into the parent's context once per prompt (eight times in
 ### Why an entry with an id is never grouped
 
 Its id may already have landed with an earlier run whose response was lost.
-Grouping a newer entry under that id would make OpenCode answer 409 for the
-newer run, and its result would be dropped as delivered.
+Grouping a newer entry under that id would make OpenCode reconcile the retry
+with 200 for the earlier message, and the newer run's result would be dropped as delivered.
 
 ### Why a group's text can come from any entry in it
 

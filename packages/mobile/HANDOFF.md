@@ -385,7 +385,7 @@ The design, mount contract, current implementation and remaining gaps are tracke
   app-owned workspace mounted separately at `/workspace`.
 - Explicit Root capability probe (including an actual mount-namespace and bind-mount test),
   storage-permission inspection, RootFS checksum verification and Chroot smoke check.
-- Pinned Node 26.15.1, Bun 1.4.5 and `@openchamber/web@2.11.0` provisioning in the offline image.
+- Pinned Node 26.15.1, Bun 1.4.5 and `@openchamber/web@2.12.0` provisioning in the offline image.
   The Root Chroot runs the Linux userland as root (uid 0), matching Eta's Root Chroot model;
   Android SELinux and the private mount namespace still apply.
 - A generated loopback-only server entry using the existing `startWebUiServer` API, a random

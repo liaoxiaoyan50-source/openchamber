@@ -59,7 +59,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.5'
+          bun-version: '1.5.0'
 
       - name: Validate offline runtime build script
         run: bash -n packages/mobile/scripts/build-offline-rootfs.sh
@@ -71,12 +71,12 @@ jobs:
         run: |
           test -s packages/mobile/android/app/src/main/assets/offline-runtime/openchamber-ubuntu-24.04.5-arm64.tar.gz
           test -s packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
-          grep -Fx 'runtime_revision=4' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
+          grep -Fx 'runtime_revision=5' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
           grep -Fx 'health_route_overlay=1' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
           grep -Fx 'ubuntu_version=24.04.5' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
           grep -Fx 'node_version=26.15.1' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
           grep -Fx 'bun_version=1.4.5' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
-          grep -Fx 'openchamber_version=2.11.0' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
+          grep -Fx 'openchamber_version=2.12.0' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
           archive_sha256="$(sed -n 's/^archive_sha256=//p' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties)"
           printf '%s  %s\n' "$archive_sha256" packages/mobile/android/app/src/main/assets/offline-runtime/openchamber-ubuntu-24.04.5-arm64.tar.gz | sha256sum --check
 
@@ -101,7 +101,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.5'
+          bun-version: '1.5.0'
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -207,7 +207,7 @@ jobs:
 
       - name: Upload Android debug APK
         if: always() && steps.build_android_apk.outcome == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: openchamber-android-debug-apk
           path: packages/mobile/android/app/build/outputs/apk/debug/*.apk
@@ -235,7 +235,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.5'
+          bun-version: '1.5.0'
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

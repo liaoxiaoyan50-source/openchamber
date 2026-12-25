@@ -1,3 +1,4 @@
+import { tourI18n } from './tour.i18n';
 import { settingsDict } from './it.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
@@ -28,6 +29,7 @@ import { partLoadFailedI18n } from './part-load-failed.i18n';
 import { updateCheckErrorsI18n } from './update-check-errors.i18n';
 import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
+import { windowTransparencyFailureI18n } from './window-transparency-failure.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
@@ -40,6 +42,7 @@ import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
 import { machineUsageI18n } from './machine-usage.i18n';
 import { openCodeProxyI18n } from './opencode-proxy.i18n';
 import { workStatusAccountsI18n } from './work-status-accounts.i18n';
+import { workStatusLayoutI18n } from './work-status-layout.i18n';
 import { compactionSettingsI18n } from './compaction-settings.i18n';
 import { usageAccountSourceI18n } from './usage-account-source.i18n';
 import { heapSnapshotI18n } from './heap-snapshot.i18n';
@@ -70,6 +73,7 @@ import { sidebarSectionsI18n } from './sidebar-sections.i18n';
 import { worktreeArchiveI18n } from './worktree-archive.i18n';
 import { operatorChildrenI18n } from './operator-children.i18n';
 import { leadI18n } from './lead.i18n';
+import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
 import { overviewI18n } from './overview.i18n';
@@ -241,6 +245,7 @@ export const dict = {
   'gitView.publish.cancelled': "Push annullato. Nulla è stato inviato.",
   'gitView.publish.succeeded': "Push completato",
   ...linearIssuePickerI18n.it,
+  ...tourI18n.it,
   ...machineWorkI18n.it,
   ...referencePickerI18n.it,
   ...repositoryDiscussionsI18n.it,
@@ -272,6 +277,7 @@ export const dict = {
   ...updateCheckErrorsI18n.it,
   ...secretRequestI18n.it,
   ...folderGoneI18n.it,
+  ...windowTransparencyFailureI18n.it,
   ...questionsInChatI18n.it,
   ...sessionNoticesI18n.it,
   ...settingsHintsI18n.it,
@@ -284,6 +290,7 @@ export const dict = {
   ...machineUsageI18n.it,
   ...openCodeProxyI18n.it,
   ...workStatusAccountsI18n.it,
+  ...workStatusLayoutI18n.it,
   ...compactionSettingsI18n.it,
   ...usageAccountSourceI18n.it,
   ...heapSnapshotI18n.it,
@@ -312,6 +319,7 @@ export const dict = {
   ...worktreeArchiveI18n.it,
   ...operatorChildrenI18n.it,
   ...leadI18n.it,
+  ...squadI18n.it,
   ...syncedItemsI18n.it,
   ...omniSearchI18n.it,
   ...overviewI18n.it,
@@ -760,6 +768,7 @@ export const dict = {
   'sessions.sidebar.activity.chatsEmpty': "Nessuna chat.",
   'sessions.sidebar.timeline.noSessionsYet': "Ancora nessuna sessione",
   'chat.chatInput.chooseProject': "Scegli progetto",
+  'chat.chatInput.noProject': 'Nessun progetto',
   'sessions.switcher.openAria': "Apri il selettore delle sessioni",
   'header.sessionTabs.stripAria': "Sessioni aperte",
   'header.sourceControl.connectedWithLogin': "{provider}: {login}",
@@ -894,8 +903,6 @@ export const dict = {
   'sessions.sidebar.dialogs.deleteFolder.withManySubfolders': "\"{folderName}\" verrà eliminata insieme alle {count} sottocartelle. Le sessioni al suo interno non verranno eliminate.",
   'sessions.sidebar.dialogs.deleteFolder.withContentsNoSubfolders': "\"{folderName}\" verrà eliminata. Le sessioni al suo interno non verranno eliminate.",
   'sessions.sidebar.dialogs.deleteFolder.single': "\"{folderName}\" verrà eliminata definitivamente.",
-  'sessions.sidebar.dialogs.deleteResult.singleFailedToDelete': "Impossibile eliminare {count} sessione.",
-  'sessions.sidebar.dialogs.deleteResult.manyFailedToDelete': "Impossibile eliminare {count} sessioni.",
   'sessions.sidebar.dialogs.deleteResult.removedFromDate': "Rimosse tutte le sessioni del {dateLabel}.",
   'sessions.sidebar.dialogs.deleteResult.tryAgain': "Riprova tra un momento.",
   'sessions.sidebar.dialogs.worktreeDelete.descriptionNoLinked': "Questo rimuove il worktree selezionato.",
@@ -918,6 +925,7 @@ export const dict = {
   'sessions.sidebar.session.unshare.error': "Impossibile interrompere la condivisione della sessione",
   'sessions.sidebar.session.delete.success': "Sessione eliminata",
   'sessions.sidebar.session.delete.error': "Eliminazione della sessione non riuscita",
+  'sessions.sidebar.session.delete.undo': "Annulla",
   'sessions.sidebar.session.archive.success': "Sessione archiviata",
   'sessions.sidebar.session.archive.undo': "Annulla",
   'sessions.sidebar.session.archive.error': "Archiviazione della sessione non riuscita",
@@ -973,7 +981,6 @@ export const dict = {
   'sessions.sidebar.folderItem.deleteArchivedInFolderAria': "Elimina le sessioni archiviate nella cartella {folderName}",
   'sessions.sidebar.folderItem.deleteFolderAria': "Elimina la cartella {folderName}",
   'sessions.sidebar.folderItem.emptyFolder': "Cartella vuota",
-  'sessions.sidebar.sessionDialogs.ok': "OK",
   'sessions.sidebar.sessionDialogs.linkedSessionSingle': "Sessione collegata",
   'sessions.sidebar.sessionDialogs.linkedSessionPlural': "Sessioni collegate",
   'sessions.sidebar.sessionDialogs.delete.note': "Le cartelle dei worktree restano intatte. Verranno rimosse anche le sottosessioni collegate alle sessioni selezionate.",
@@ -1194,6 +1201,7 @@ export const dict = {
   'gitView.history.renamedNoDiff': "File rinominato — diff non supportato",
   'gitView.history.renderDiffAnyway': "Visualizza comunque",
   'gitView.history.title': "Cronologia",
+  'gitView.list.title': 'Elenco',
   'gitView.graph.title': "Grafo",
   'gitView.integrate.checking': "Verifica…",
   'gitView.integrate.cherryPickAbortedToast': "Cherry-pick annullato",
@@ -2504,7 +2512,9 @@ export const dict = {
   'chat.questionCard.noLongerPending': "Questa domanda non è più in attesa di risposta.",
   'chat.questionCard.tryAgain': "Riprova tra un istante.",
   'chat.textSelection.toast.noProject': "Nessun progetto trovato per questa sessione",
+  'chat.textSelection.toast.remoteNotesUnavailable': 'Qui non esiste un progetto corrispondente in cui salvare questa nota',
   'chat.textSelection.toast.addToNotesFailed': "Impossibile aggiungere alle note",
+  'chat.textSelection.toast.addToNotesTooLong': 'La selezione supera i {limit} caratteri. Seleziona meno testo.',
   'chat.textSelection.toast.addToNotesSuccess': "Testo selezionato aggiunto alle note",
   'chat.textSelection.toast.addToNotesSummaryFailed': "Impossibile riepilogare la selezione; testo selezionato aggiunto alle note",
   'chat.textSelection.actions.read': "Leggi",
@@ -2566,6 +2576,7 @@ export const dict = {
   'chat.messageBody.tts.stopSpeaking': "Interrompi la lettura",
   'chat.messageBody.tts.readAloud': "Leggi ad alta voce",
   'chat.messageBody.tts.readAloudWithProvider': "Leggi ad alta voce (voce {provider})",
+  'chat.messageBody.tts.nothingToRead': "Niente da leggere ad alta voce. I blocchi di codice e i link vengono saltati.",
   'planView.tts.readAloud': "Leggi il piano ad alta voce",
   'planView.tts.stopSpeaking': "Interrompi la lettura",
   'filesView.tts.readAloud': "Leggi il file ad alta voce",
@@ -2786,6 +2797,8 @@ export const dict = {
   'chat.modelControls.customPrompt': "Prompt personalizzato",
   'chat.modelControls.selectModel': "Seleziona modello",
   'chat.modelControls.thinking': "Pensiero",
+  'chat.modelControls.copyId': "Copia ID modello",
+  'chat.modelControls.idCopied': "ID modello copiato",
   'chat.modelControls.inheritedVariantTooltip': "Pensiero: {variant}, impostazione predefinita del modello",
   'chat.modelControls.rememberedVariantTooltip': "Pensiero: {variant}, ultimo utilizzato con questo modello",
   'chat.modelControls.default': "Predefinito",
@@ -3350,6 +3363,7 @@ export const dict = {
   'updateDialog.fallback.runAsRoot': "Esegui sul server come root:",
   'updateDialog.error.npmPermissionDenied': "Impossibile scrivere in {directory}.",
   'updateDialog.desktopHostInstall': "OpenChamber {version} è disponibile. Aggiornalo sul computer su cui viene eseguito.",
+  'updateDialog.containerInstall': "OpenChamber {version} è disponibile. Questo server gira in un container e OpenChamber non può confermare che si riavvierà dopo un aggiornamento. Aggiornalo dal computer che esegue il container: scarica o crea un'immagine con la nuova versione e ricrea il container. Se OpenChamber è stato installato nel container con un gestore di pacchetti, installa la nuova versione con quel gestore tramite docker exec, poi esegui docker restart.",
   'updateDialog.openCodeTooOld': "OpenChamber {version} richiede OpenCode {required}. Questo server ha {current}. Aggiorna prima OpenCode.",
   'updateDialog.actions.copyCommand': "Copia comando",
   'updateDialog.actions.copied': "Copiato!",
@@ -3497,6 +3511,7 @@ export const dict = {
   'contextFileOpen.failure.tooLargeSize': "Più grande di {limit} · {size}",
   'contextFileOpen.failure.missing': "{name} non è stato trovato",
   'contextFileOpen.failure.unreadable': "Impossibile aprire {name}",
+  'contextFileOpen.failure.ambiguous': 'Più di un file corrisponde a {name}',
   'quota.window.5h': "5 ore",
   'quota.reset.inDuration': "tra {duration}",
   'quota.reset.lessThanMinute': "meno di un minuto",
@@ -3812,6 +3827,9 @@ export const dict = {
   'chat.chatInput.toast.imagesSentAsPathsForTextModel': "{model} non può leggere le immagini. Il messaggio gli fornirà un percorso di file per {files}.",
   'chat.chatInput.toast.textModelImageSaveFailed': "Impossibile salvare {files} perché l'agente li apra. Messaggio non inviato. Riprova o scegli un modello in grado di leggere questi file.",
   'chat.chatInput.toast.imageCopySaveFailed': "Impossibile salvare {files}.",
+  'chat.chatInput.uploading': 'Caricamento',
+  'chat.chatInput.toast.fileSaveFailed': 'Impossibile caricare {files}. Riprova.',
+  'chat.chatInput.toast.uploadLimit': 'Il server ha rifiutato il caricamento (413). Scegli un file più piccolo o aumenta il limite di caricamento sul server o sul proxy inverso.',
   'projectActions.actions.autoDiscoverTooltip': "Rileva ed esegui automaticamente il server di sviluppo",
   'onboarding.localSetup.windows.stepInstallWslSuffix': "",
   'chat.goal.toast.distillFallback': "L'obiettivo ha superato il limite e non è stato possibile sintetizzarlo: per il verificatore viene usata una versione ridotta",
@@ -3853,14 +3871,11 @@ export const dict = {
   'chat.workStatus.subagent.needsPermission': "richiede un'autorizzazione",
   'chat.workStatus.subagent.askedQuestion': "ha fatto una domanda",
   'chat.workStatus.section.contextBreakdown': "Fonti del contesto",
-  'chat.workStatus.breakdown.skills': "Skill",
   'chat.workStatus.breakdown.pinnedNote': "nota",
   'chat.workStatus.breakdown.unpin': "Rimuovi dal contesto",
   'chat.workStatus.breakdown.pinnedPlan': "piano",
-  'chat.workStatus.breakdown.memory': "Memoria dell'agente",
   'chat.workStatus.breakdown.pinnedKnowledgeSingle': "{count} fissato",
   'chat.workStatus.breakdown.pinnedKnowledgePlural': "{count} fissati",
-  'chat.workStatus.breakdown.mcp': "Server MCP",
   'chat.workStatus.action.openChanges': "Apri le modifiche",
   'chat.workStatus.action.openGit': "Apri il pannello Git",
   'chat.workStatus.action.openPr': "Apri la pull request",
@@ -3915,24 +3930,6 @@ export const dict = {
   'chat.workStatus.pinned.unpin': "Rimuovi il fissaggio",
   'chat.workStatus.pinned.reveal': "Vai al messaggio",
   'chat.workStatus.pinned.unpinFailed': "Impossibile rimuovere il fissaggio del messaggio",
-  'chat.workStatus.section.openDecisions': 'Decisioni aperte',
-  'chat.workStatus.openDecisions.untitledBlock': 'Scelte in una risposta',
-  'chat.workStatus.openDecisions.untitledPage': 'Pagina',
-  'chat.workStatus.openDecisions.locating': 'Pagina, ricerca in corso…',
-  'chat.workStatus.openDecisions.hiddenByRevert': 'Nascosta da un ripristino',
-  'chat.workStatus.openDecisions.notFound': 'Non trovata in questa sessione',
-  'chat.workStatus.openDecisions.scanning': 'Lettura dei messaggi…',
-  'chat.workStatus.openDecisions.rechecking': 'Nuovo controllo…',
-  'chat.workStatus.openDecisions.checking': 'Alcune risposte sono ancora in verifica',
-  'chat.workStatus.openDecisions.unknown': 'Non è stato possibile verificare alcune risposte',
-  'chat.workStatus.openDecisions.error': 'Impossibile leggere i messaggi',
-  'chat.workStatus.openDecisions.retry': 'Riprova',
-  'chat.workStatus.openDecisions.incomplete': 'Messaggi più vecchi non ancora controllati',
-  'chat.workStatus.openDecisions.checkOlder': 'Controlla i più vecchi',
-  'chat.workStatus.openDecisions.pagesLoading': 'Caricamento delle pagine aperte',
-  'chat.workStatus.openDecisions.pagesFailed': 'Impossibile leggere le pagine aperte',
-  'chat.workStatus.openDecisions.pagesUnavailable': 'Le pagine non sono disponibili qui',
-  'chat.workStatus.openDecisions.none': 'Nessuna decisione aperta',
   'chat.workStatus.action.openContext': "Apri il pannello del contesto",
   'chat.workStatus.section.linkedIssues': "Collegati",
   'chat.workStatus.linkedIssues.openOnProvider': "Apri {reference} su {provider}",

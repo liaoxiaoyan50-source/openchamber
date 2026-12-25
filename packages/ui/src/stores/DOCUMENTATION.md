@@ -329,6 +329,19 @@ locked until its promise settles. Completion can mark only the version that
 download started for as ready. Electron owns the installer record and its
 process-wide download lock.
 
+In the web runtime a failed server check sets `error`: the server's `error`,
+also in a 200 answer, the HTTP status, or a message that the answer held no
+valid result. Only the newest web check publishes; an older one that answers
+later resolves with the newest, because callers read the store afterwards. A
+failure also drops the last offer, because
+the server's install reads the saved channel again and a channel switch whose
+check failed would install a release the dialog does not show.
+`checkConnectedServerForUpdates` throws on the same failures, and the UI passes
+them through `getUpdateCheckErrorMessage`. About and the desktop instance menu
+then show the failure instead of Up to date.
+The desktop, VS Code and mobile store checks take only the poll interval or an
+app offer from that answer and still read a failure as no result.
+
 ### Why update checks keep the download lock
 
 A check can offer B while A is still downloading. Keeping the lock until A
@@ -912,11 +925,11 @@ of the session, one switch at a time. The composer shows the agent's model as
 soon as the agent changes, so what is sent matches what is shown; a person who
 wants another model on that agent picks it after choosing the agent. Picker
 changes make no session API writes,
-except while the session's turn waits for an automatic retry: the composer then
-switches the session to the unsent model pick at once
-(`sync/session-actions.ts` `applyModelPickToRetry`, driven by
-`hooks/useRetryModelPick.ts`), because OpenCode reloads the session's model
-before every attempt.
+except while the session's turn waits for an automatic retry or when resuming a
+goal (`sync/session-actions.ts` `applyModelPickToRetry`, driven by
+`hooks/useRetryModelPick.ts` and `lib/sessionGoalActions.ts`), because OpenCode
+reloads the session's model before every attempt and goal continuations keep
+the stored session model.
 
 ### Why only a pick moves an open session to another model
 
@@ -1257,6 +1270,15 @@ start or reconnect and also for a folder outside every project (a chat): only
 with no session open does startup load an unknown folder under the active
 project. Borrowing the active project's catalog for an open chat offered that
 project's agents, which the session cannot run (#5522).
+An agent id shown anywhere is named the same way: `agentLabelById` reads the
+catalog of the directory that agent runs in (the transcript, side chat, child or
+dispatch target) and keeps an id that catalog does not hold exactly as written.
+Until a catalog arrives a built-in keeps its translation; English only
+capitalizes the id, so there the id itself shows. `subagent` stands for a run
+that names no agent and is not an id. Two agents can share a display name, so
+the delete confirmation in Settings also names the id.
+OpenCode drops a switched-off agent from its catalog, so `knownAgentsByDirectory`
+remembers names seen since start for the Settings list only.
 A chat draft has no folder until its first character, so it reads the managed
 Chats root, on start or reconnect too, where its commands and skills already
 come from, and starts on the Chats defaults. The app's directory stays on the project, so opening a session in
@@ -1718,7 +1740,7 @@ After meaningful Git/PR store changes, verify manually:
 - Terminals, pinned chats, tracker items and PR comparisons can target other directories without changing app navigation. Cross-project Changes and walkthrough targets persist as the panel's own directory because their requested PR selection is memory-only. The rail returns to the panel's project when opening those surfaces.
 - Agent browser tabs always allocate in the background, even when another tab has the same URL, preserving the user's panel visibility and selection. User-requested new tabs also preserve existing tabs; labels follow navigation. Tracker item tabs retain the branch tab beside them, including after the last item closes.
 - Context-panel persistence drops modes the runtime cannot render, including browser tabs in VS Code. A saved-plan tab requires its owner; an unowned legacy saved-plan descriptor cannot revive as an openable plan. Zone sizes migrate from the last-used directory, and preview-to-browser migration rebuilds mode-derived ids and resolves URL collisions.
-- Docked and expanded zone sizes are independent and shared across directories and surfaces. Persistence applies only a sanity bound; actual maximum size depends on available space and minimum chat width. Expanded-zone sidebar closure remains distinguishable from a manual toggle so collapse can restore it. A Work Status overlay closes when inline layout fits again to avoid duplicate content.
+- Docked and expanded zone sizes are independent and shared across directories and surfaces. `expandedContextZone` belongs to the live window. The legacy `expanded` fields in saved views have no effect. Visibility and tab selection stay per directory. Closing or switching away from a zone suspends expansion until that edge is visible again. Persistence applies only a sanity bound; actual maximum size depends on available space and minimum chat width. An automatic sidebar fold is undone on collapse or restart. A Work Status overlay closes when inline layout fits again to avoid duplicate content.
 - Layout eligibility and actual Work Status visibility are transient frame state. Server-owned availability flags are nonpersistent because another runtime may lack those services. Link-driven Settings requests are consumed once.
 - Hidden-section sets preserve visibility of newly introduced sections. The last visible mobile drawer tab cannot be removed because the drawer still needs content. Full-page surfaces remain mutually exclusive, and disabling a feature closes any corresponding open surface.
 - Archived buckets begin hidden until preferences hydrate so archived sessions cannot flash at startup. VS Code keeps its compact inline archive behavior while other runtimes use the Archive page. Shared sections and pin lists reset to built-ins on runtime changes; the boot-time ownership check waits for runtime selection so a restored host keeps its own saved sections.

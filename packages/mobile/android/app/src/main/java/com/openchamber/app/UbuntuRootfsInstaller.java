@@ -30,7 +30,7 @@ final class UbuntuRootfsInstaller {
     static final String MOBILE_SERVER_ASSET = "local-runtime/mobile-server.mjs";
     static final long MAX_MOBILE_SERVER_BYTES = 64L * 1024L;
     static final String BUNDLED_ARCHIVE_NAME = "openchamber-ubuntu-24.04.5-arm64.tar.gz";
-    static final int OFFLINE_RUNTIME_REVISION = 4;
+    static final int OFFLINE_RUNTIME_REVISION = 5;
     static final long MAX_ARCHIVE_BYTES = 1_500L * 1024L * 1024L;
     static final long MINIMUM_FREE_BYTES = 256L * 1024L * 1024L;
     private static final long INSTALL_TIMEOUT_MS = 15L * 60L * 1000L;
@@ -250,7 +250,7 @@ final class UbuntuRootfsInstaller {
             && VERSION.equals(manifest.getProperty("ubuntu_version"))
             && "26.15.1".equals(manifest.getProperty("node_version"))
             && "1.4.5".equals(manifest.getProperty("bun_version"))
-            && "2.11.0".equals(manifest.getProperty("openchamber_version"))
+            && "2.12.0".equals(manifest.getProperty("openchamber_version"))
             && String.valueOf(OFFLINE_RUNTIME_REVISION).equals(manifest.getProperty("runtime_revision"))
             && "1".equals(manifest.getProperty("health_route_overlay"))
             && isSha256(manifest.getProperty("archive_sha256"))

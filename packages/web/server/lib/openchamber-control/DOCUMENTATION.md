@@ -266,8 +266,10 @@ constructor retains its existing `Object.assign` behavior.
   `{ source: 'openchamber-page-answer', callId, title, outcome }`; the chat
   draws its own row from the metadata and the JSON line
   (`@/lib/opencode/session-notices`), so the JSON line's shape is a contract
-  with it. 409 counts
-  as delivered, 404 ends it, other failures retry under the same id with
+  with it. Valid retries receive HTTP 200 from OpenCode's `SessionInbox.reconcile`;
+  HTTP 409 reconciles once on the same id and, if 409 persists, persists at most
+  one fresh id and retries (`../opencode/synthetic-conflict.ts`), keeping
+  `undelivered: true` if 409 remains unresolved. 404 ends it, other failures retry under the same id with
   backoff, then every five minutes after eight, until OpenCode takes it; when
   wired to a hub that exposes `isConnected()`, initial delivery waits until
   OpenCode connects (avoiding false pre-boot `undelivered: true` broadcasts),
@@ -302,8 +304,12 @@ constructor retains its existing `Object.assign` behavior.
   what the user will see: when an image will not show, the result carries
   `images` (`shown`, `notShown` with each path and its reason, and `weightMB`
   against `budgetMB` when the budget cut it) and a note telling the agent to
-  split the page or use smaller images. A page whose images all show answers
-  as before.
+  split the page or use smaller images. Local video paths in `video` and
+  `source` tags also appear in `images.notShown`. A `srcdoc` page cannot load
+  those files, so the note directs the agent to link them in Markdown.
+  Videos receive no image grants and cost no image budget. Comments, JSON
+  scripts and text fields are skipped. Executable scripts are read, because
+  markup in their strings usually ends up on the page.
 - `secret-request.js` runs `secret.request` for the `openchamber_secret`
   agent tool. The call waits in its own `createPageAnswers` instance, so the
   session shows as waiting for the user exactly like a page (pending list,
@@ -400,6 +406,26 @@ constructor retains its existing `Object.assign` behavior.
   the card offers only this run and this chat, `secret.forget` with
   `saved: true` has nothing to forget, and the space's environment store
   refuses a `secrets` change from any route (`savesSecrets: false`).
+  `secret.list` answers at once, with no card and no wait: the names saved
+  for the session's project (`project`) and for all projects (`global`),
+  sorted, never a value, read through the same `createSavedSecrets` store a
+  `secret.run` uses, with a note telling the agent to reuse a listed name
+  exactly as an `env`, since the card offers a saved value only on an exact
+  match and still asks the user to confirm it. Inside an isolated space it
+  answers both lists empty with a note that every value is asked on the card.
+  A session outside every project gets only `global`, and one without a
+  directory fails with `400` rather than reporting nothing saved. It answers
+  `403` while `agentSecretToolEnabled` is `false`, like the other actions, and
+  the tool is not offered then. It takes no `target`: a machine session's
+  agent calls the server that started its OpenCode
+  (`OPENCHAMBER_AGENT_TOOL_URL`), so it lists that machine's store. A name
+  saved before the card had limits, which `secret.run` refuses as an env, is
+  left out. It answers only through the agent tool (`AGENT_TOOL_ONLY_ACTIONS`
+  in `routes.ts`), so neither a window nor a paired hub lists a computer's
+  names on `/api/openchamber/control`. Every `secret.*` action takes its
+  directory from the calling session (`sessionBound` in
+  `../agent-tool/runtime.ts`), never from a `contextDirectory` the callback
+  names.
 - `routes.js` is the authenticated CLI HTTP adapter. It forwards one action,
   preserves service status and partial-result details, and propagates request
   cancellation. It also carries the chat's answer to a waiting page.
@@ -411,9 +437,17 @@ constructor retains its existing `Object.assign` behavior.
 
 ## Invariants
 
-- `pool.*` uses the calling tool session only. The pool runtime resolves its
+- `squad.*` uses the calling tool session only. The squad runtime resolves its
   directory from OpenCode and checks ownership before reading or mutating a
-  team. See `../pools/DOCUMENTATION.md` for the durable execution contract.
+  squad. See `../pools/DOCUMENTATION.md` for the durable execution contract.
+- A worker's `report.send` must match the calling session's workflow link
+  and current fence. Control takes the squad id from that link and passes the
+  message and call ids as one retry key. The queue checks the active claim
+  again when writing. Ordinary `report.send` stays with `session-report.ts`.
+- Before routing a tool call to another machine or starting an assignment,
+  check the calling session. Squad workers have five Squad actions and the
+  report tool. Their other work tools follow session permissions. Project
+  actions run outside control and use the same check before dispatch.
 
 - A directory whose OpenCode configuration runs untrusted code requires the
   user's approval in the app before the control service opens it. Agent-selected
@@ -519,6 +553,9 @@ constructor retains its existing `Object.assign` behavior.
   result carries `resultDelivery`: `pending` with a note for the agent, or
   `not-scheduled` with the reason (the prompt never landed, or registering
   failed); the session keeps running either way, so neither is thrown.
+  `result-returns.ts` holds this registration. A later `session.send` from the
+  parent without `returnResult` is only noted there, so the child's next answer
+  still reaches the parent at once.
 - `session.create` with `ownWork: true` makes a session that is part of the
   calling agent's own work (an operator's child), not one the user asked for.
   It needs a calling session (400 without one) and applies to create only.
@@ -1151,7 +1188,7 @@ after a restart.
 because the agent did not ask for their news at that moment. A later answer
 is the reply to a question the agent asked; it goes out at once, and the agent
 reads it at its next step or as a new turn. The delivery keeps their other
-rules: an id saved before the first attempt, 409 as delivered, 404 as the end.
+rules: an id saved before the first attempt, 200 on idempotent retry, 409 reconciled and rotated once on persistent conflict, 404 as the end.
 
 ### Why secret.run keeps secret.request beside it
 
