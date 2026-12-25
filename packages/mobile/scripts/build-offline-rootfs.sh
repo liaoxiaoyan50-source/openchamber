@@ -158,8 +158,8 @@ chown -R 10000:10000 /opt/openchamber /home/openchamber
 chmod 0755 /opt/node /opt/node/bin /opt/bun /opt/openchamber
 CHROOT
 
-cat > "${ROOTFS}/opt/openchamber/package.json" <<'PACKAGE'
-{"private":true,"type":"module","allowScripts":{"node-pty@1.2.0-beta.19":true,"@parcel/watcher@2.6.0":true}}
+cat > "${ROOTFS}/opt/openchamber/package.json" <<PACKAGE
+{"private":true,"type":"module","allowScripts":{"node-pty@1.2.0-beta.19":true,"@parcel/watcher@2.6.0":true,"@opencode/cli@${OPENCODE_CLI_VERSION}":true}}
 PACKAGE
 cat > "${ROOTFS}/opt/openchamber/.npmrc" <<'NPMRC'
 strict-allow-scripts=true
