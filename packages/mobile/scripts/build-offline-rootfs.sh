@@ -5,8 +5,7 @@ ROOTFS_VERSION="24.04.5"
 NODE_VERSION="26.15.1"
 BUN_VERSION="1.4.5"
 OPENCHAMBER_VERSION="2.12.0"
-OPENCODE_CLI_VERSION="2.6.7"
-RUNTIME_REVISION="6"
+RUNTIME_REVISION="5"
 UBUNTU_ARCHIVE="ubuntu-base-${ROOTFS_VERSION}-base-arm64.tar.gz"
 UBUNTU_URL="https://cdimages.ubuntu.com/ubuntu-base/releases/24.04/release/${UBUNTU_ARCHIVE}"
 UBUNTU_SHA256="a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
@@ -158,25 +157,21 @@ chown -R 10000:10000 /opt/openchamber /home/openchamber
 chmod 0755 /opt/node /opt/node/bin /opt/bun /opt/openchamber
 CHROOT
 
-cat > "${ROOTFS}/opt/openchamber/package.json" <<PACKAGE
-{"private":true,"type":"module","allowScripts":{"node-pty@1.2.0-beta.19":true,"@parcel/watcher@2.6.0":true,"@opencode/cli@${OPENCODE_CLI_VERSION}":true}}
+cat > "${ROOTFS}/opt/openchamber/package.json" <<'PACKAGE'
+{"private":true,"type":"module","allowScripts":{"node-pty@1.2.0-beta.19":true,"@parcel/watcher@2.6.0":true}}
 PACKAGE
 cat > "${ROOTFS}/opt/openchamber/.npmrc" <<'NPMRC'
 strict-allow-scripts=true
 NPMRC
 chown 10000:10000 "${ROOTFS}/opt/openchamber/package.json" "${ROOTFS}/opt/openchamber/.npmrc"
 
-echo "Installing pinned OpenChamber server, standalone OpenCode CLI and production dependencies"
+echo "Installing pinned OpenChamber server and production dependencies"
 chroot "${ROOTFS}" /usr/bin/setpriv --reuid 10000 --regid 10000 --clear-groups --no-new-privs \
   /usr/bin/env -i HOME=/home/openchamber USER=openchamber LOGNAME=openchamber \
   SHELL=/bin/bash TERM=dumb LANG=C.UTF-8 LC_ALL=C.UTF-8 \
   NPM_CONFIG_CACHE=/home/openchamber/.npm-cache \
   PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-  /bin/bash -lc "cd /opt/openchamber && npm install --omit=dev --no-audit --no-fund --prefer-offline --foreground-scripts @openchamber/web@${OPENCHAMBER_VERSION} @opencode/cli@${OPENCODE_CLI_VERSION}"
-
-OPENCODE_CLI_BIN="${ROOTFS}/opt/openchamber/node_modules/@opencode/cli/bin/opencode.exe"
-[[ -x "${OPENCODE_CLI_BIN}" ]] || fail "Installed @opencode/cli has no executable bin/opencode.exe"
-ln -sfn /opt/openchamber/node_modules/@opencode/cli/bin/opencode.exe "${ROOTFS}/usr/local/bin/opencode"
+  /bin/bash -lc "cd /opt/openchamber && npm install --omit=dev --no-audit --no-fund --prefer-offline --foreground-scripts @openchamber/web@${OPENCHAMBER_VERSION}"
 
 
 echo "Overlaying the current branch health route over the pinned npm package"
@@ -265,9 +260,6 @@ chroot "${ROOTFS}" /usr/bin/env -i HOME=/home/openchamber USER=openchamber \
 chroot "${ROOTFS}" /usr/bin/env -i HOME=/home/openchamber USER=openchamber \
   PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
   /opt/bun/bun --version | grep -Fx "${BUN_VERSION}"
-chroot "${ROOTFS}" /usr/bin/env -i HOME=/home/openchamber USER=openchamber \
-  PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-  /usr/local/bin/opencode --version | grep -Fx "opencode v${OPENCODE_CLI_VERSION}"
 chroot "${ROOTFS}" /usr/bin/setpriv --reuid 10000 --regid 10000 --clear-groups --no-new-privs \
   /usr/bin/env -i HOME=/home/openchamber USER=openchamber \
   PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
