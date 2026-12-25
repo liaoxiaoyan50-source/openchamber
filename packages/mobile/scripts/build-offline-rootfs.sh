@@ -158,7 +158,7 @@ chmod 0755 /opt/node /opt/node/bin /opt/bun /opt/openchamber
 CHROOT
 
 cat > "${ROOTFS}/opt/openchamber/package.json" <<'PACKAGE'
-{"private":true,"type":"module","allowScripts":{"node-pty@1.2.0-beta.19":true,"@parcel/watcher@2.5.1":true}}
+{"private":true,"type":"module","allowScripts":{"node-pty@1.2.0-beta.19":true,"@parcel/watcher@2.6.0":true}}
 PACKAGE
 cat > "${ROOTFS}/opt/openchamber/.npmrc" <<'NPMRC'
 strict-allow-scripts=true
@@ -263,11 +263,11 @@ chroot "${ROOTFS}" /usr/bin/env -i HOME=/home/openchamber USER=openchamber \
 chroot "${ROOTFS}" /usr/bin/setpriv --reuid 10000 --regid 10000 --clear-groups --no-new-privs \
   /usr/bin/env -i HOME=/home/openchamber USER=openchamber \
   PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-  /bin/bash -lc 'cd /opt/openchamber && node --input-type=module -e '"'"'import { existsSync } from "node:fs"; for (const specifier of ["@openchamber/web/server/index.js", "@openchamber/web/server/lib/opencode/bundled-opencode-server.js"]) { const resolved = import.meta.resolve(specifier); if (!resolved.startsWith("file://") || !existsSync(new URL(resolved))) throw new Error("Unresolvable module: " + specifier); }'"'"''
+  /bin/bash -lc 'cd /opt/openchamber/node_modules/@openchamber/web && node --input-type=module -e '"'"'import { existsSync } from "node:fs"; for (const specifier of ["@openchamber/web/server/index.js", "@openchamber/web/server/lib/opencode/bundled-opencode-server.js"]) { const resolved = import.meta.resolve(specifier); if (!resolved.startsWith("file://") || !existsSync(new URL(resolved))) throw new Error("Unresolvable module: " + specifier); }'"'"''
 chroot "${ROOTFS}" /usr/bin/setpriv --reuid 10000 --regid 10000 --clear-groups --no-new-privs \
   /usr/bin/env -i HOME=/home/openchamber USER=openchamber \
   PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-  /bin/bash -lc 'cd /opt/openchamber && node -e '"'"'const pty=require("node-pty"); const child=pty.spawn("/bin/sh",["-lc","printf OPENCHAMBER_PTY_OK"],{name:"xterm-256color",cols:80,rows:24,cwd:"/workspace",env:process.env}); let output=""; let done=false; const timer=setTimeout(()=>{if(!done){child.kill();process.exit(1)}},10000); timer.unref(); child.onData(value=>output+=value); child.onExit(({exitCode})=>{done=true;clearTimeout(timer);if(exitCode!==0||!output.includes("OPENCHAMBER_PTY_OK"))process.exit(1)});'"'"''
+  /bin/bash -lc 'cd /opt/openchamber/node_modules/@openchamber/web && node -e '"'"'const pty=require("node-pty"); const child=pty.spawn("/bin/sh",["-lc","printf OPENCHAMBER_PTY_OK"],{name:"xterm-256color",cols:80,rows:24,cwd:"/workspace",env:process.env}); let output=""; let done=false; const timer=setTimeout(()=>{if(!done){child.kill();process.exit(1)}},10000); timer.unref(); child.onData(value=>output+=value); child.onExit(({exitCode})=>{done=true;clearTimeout(timer);if(exitCode!==0||!output.includes("OPENCHAMBER_PTY_OK"))process.exit(1)});'"'"''
 
 cat > "${ROOTFS}/.openchamber-rootfs-ready" <<MARKER
 version=${ROOTFS_VERSION}
