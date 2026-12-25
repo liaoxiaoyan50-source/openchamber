@@ -52,6 +52,72 @@ public class UbuntuRootfsInstallerTest {
         assertTrue(script.indexOf("tar -xzpf") < script.indexOf("version=24.04.5"));
         assertTrue(script.contains("storage/emulated/0"));
         assertTrue(script.contains("/workspace"));
+        assertTrue(script.contains("MIGRATE_HOME_DIRS="));
+        assertTrue(script.contains("home/openchamber root"));
+        assertTrue(script.contains("for MIGRATE_HOME_DIR in $MIGRATE_HOME_DIRS"));
+    }
+
+    @Test
+    public void installScriptPreservesRootHomeOpenChamberAndOpenCodeDataOnUpgrade() throws Exception {
+        assumePosixShellSandbox();
+        File sandbox = Files.createTempDirectory("openchamber-upgrade-root-home").toFile();
+        try {
+            File busybox = createBusyboxShim(sandbox);
+            File archive = createNewRootfsArchive(sandbox);
+            File rootfs = new File(sandbox, "rootfs");
+            writeOldRootfs(rootfs);
+
+            assertEquals(0, runInstallScript(busybox, archive, rootfs, null));
+            assertRootHomeFilesPreserved(rootfs);
+            assertMigratedRootfs(rootfs);
+            assertFalse(new File(sandbox, "rootfs.previous").exists());
+        } finally {
+            deleteRecursively(sandbox);
+        }
+    }
+
+    @Test
+    public void installScriptRestoresThePreviousRootfsWhenRootHomeMigrationFails() throws Exception {
+        assumePosixShellSandbox();
+        File sandbox = Files.createTempDirectory("openchamber-upgrade-root-rollback").toFile();
+        try {
+            File busybox = createBusyboxShim(sandbox);
+            File archive = createNewRootfsArchive(sandbox);
+            File rootfs = new File(sandbox, "rootfs");
+            writeOldRootfs(rootfs);
+
+            assertEquals(83, runInstallScript(busybox, archive, rootfs, "root/.config"));
+            assertOldRootfsIntact(rootfs);
+            assertFalse(new File(sandbox, "rootfs.previous").exists());
+        } finally {
+            deleteRecursively(sandbox);
+        }
+    }
+
+    @Test
+    public void installScriptRefusesSymlinkedRootHomeAndKeepsThePreviousRootfs() throws Exception {
+        assumePosixShellSandbox();
+        File sandbox = Files.createTempDirectory("openchamber-upgrade-root-symlink").toFile();
+        try {
+            File busybox = createBusyboxShim(sandbox);
+            File archive = createNewRootfsArchive(sandbox);
+            File rootfs = new File(sandbox, "rootfs");
+            File outside = new File(sandbox, "outside-root");
+            assertTrue(outside.mkdirs());
+            writeFile(new File(outside, "secret.txt"), "outside".getBytes(StandardCharsets.UTF_8));
+            assertTrue(rootfs.mkdirs());
+            Files.createSymbolicLink(new File(rootfs, "root").toPath(), outside.toPath());
+            writeFile(new File(rootfs, "old-rootfs-marker"), "old".getBytes(StandardCharsets.UTF_8));
+
+            assertEquals(83, runInstallScript(busybox, archive, rootfs, null));
+
+            assertSameBytes(new File(rootfs, "old-rootfs-marker"), "old".getBytes(StandardCharsets.UTF_8));
+            assertTrue(Files.isSymbolicLink(new File(rootfs, "root").toPath()));
+            assertSameBytes(new File(outside, "secret.txt"), "outside".getBytes(StandardCharsets.UTF_8));
+            assertFalse(new File(sandbox, "rootfs.previous").exists());
+        } finally {
+            deleteRecursively(sandbox);
+        }
     }
 
     @Test
@@ -66,6 +132,31 @@ public class UbuntuRootfsInstallerTest {
 
             assertEquals(0, runInstallScript(busybox, archive, rootfs, null));
             assertMigratedRootfs(rootfs);
+            assertFalse(new File(sandbox, "rootfs.previous").exists());
+        } finally {
+            deleteRecursively(sandbox);
+        }
+    }
+
+    @Test
+    public void installScriptKeepsMigratingLegacyHomeDataWhenRootHomeIsAbsent() throws Exception {
+        assumePosixShellSandbox();
+        File sandbox = Files.createTempDirectory("openchamber-upgrade-legacy-home").toFile();
+        try {
+            File busybox = createBusyboxShim(sandbox);
+            File archive = createNewRootfsArchive(sandbox);
+            File rootfs = new File(sandbox, "rootfs");
+            writeOldRootfs(rootfs);
+            assertTrue(new File(rootfs, "root").delete() || deleteRecursivelyAndReport(rootfs, "root"));
+
+            assertEquals(0, runInstallScript(busybox, archive, rootfs, null));
+            for (java.util.Map.Entry<String, byte[]> entry : oldRootfsFiles().entrySet()) {
+                if (!entry.getKey().startsWith("home/openchamber/")) continue;
+                if (entry.getKey().contains("session-store")) continue;
+                assertSameBytes(new File(rootfs, entry.getKey()), entry.getValue());
+            }
+            assertFalse(new File(rootfs, "home/openchamber/session-store/private.txt").exists());
+            assertTrue(new File(rootfs, "root").isDirectory());
             assertFalse(new File(sandbox, "rootfs.previous").exists());
         } finally {
             deleteRecursively(sandbox);
@@ -139,13 +230,23 @@ public class UbuntuRootfsInstallerTest {
             if (entry.getKey().contains("session-store")) continue;
             assertSameBytes(new File(rootfs, entry.getKey()), entry.getValue());
         }
+        assertRootHomeFilesPreserved(rootfs);
         assertFalse(new File(rootfs, "home/openchamber/.openchamber/default.txt").exists());
         assertFalse(new File(rootfs, "home/openchamber/session-store/private.txt").exists());
+        assertFalse(new File(rootfs, "root/session-store/private.txt").exists());
         assertSameBytes(new File(rootfs, "workspace/keep.txt"), "workspace".getBytes(StandardCharsets.UTF_8));
         assertSameBytes(new File(rootfs, "storage/emulated/0/existing.txt"),
             "sdcard".getBytes(StandardCharsets.UTF_8));
         assertTrue(new File(rootfs, UbuntuRootfsInstaller.READY_MARKER).isFile());
         assertSameBytes(new File(rootfs, "opt/openchamber/mobile-server.mjs"), MOBILE_SERVER_FIXTURE);
+    }
+
+    private static void assertRootHomeFilesPreserved(File rootfs) throws Exception {
+        for (java.util.Map.Entry<String, byte[]> entry : oldRootfsFiles().entrySet()) {
+            if (!entry.getKey().startsWith("root/")) continue;
+            if (entry.getKey().contains("session-store")) continue;
+            assertSameBytes(new File(rootfs, entry.getKey()), entry.getValue());
+        }
     }
 
     private static void assertOldRootfsIntact(File rootfs) throws Exception {
@@ -191,6 +292,8 @@ public class UbuntuRootfsInstallerTest {
         writeFile(new File(source, "opt/openchamber/.keep"), "runtime".getBytes(StandardCharsets.UTF_8));
         writeFile(new File(source, "home/openchamber/.openchamber/default.txt"),
             "default".getBytes(StandardCharsets.UTF_8));
+        writeFile(new File(source, "root/.openchamber/default.txt"),
+            "default-root".getBytes(StandardCharsets.UTF_8));
         writeFile(new File(source, "workspace/keep.txt"), "workspace".getBytes(StandardCharsets.UTF_8));
         writeFile(new File(source, "storage/emulated/0/existing.txt"), "sdcard".getBytes(StandardCharsets.UTF_8));
         File archive = new File(sandbox, "archive.tar.gz");
@@ -218,6 +321,20 @@ public class UbuntuRootfsInstallerTest {
             "cache".getBytes(StandardCharsets.UTF_8));
         files.put("home/openchamber/session-store/private.txt",
             "not-whitelisted".getBytes(StandardCharsets.UTF_8));
+        files.put("root/.openchamber/settings.json",
+            "{\"theme\":\"dark\"}".getBytes(StandardCharsets.UTF_8));
+        files.put("root/.config/opencode/opencode.json",
+            "{\"model\":\"fixture\"}".getBytes(StandardCharsets.UTF_8));
+        files.put("root/.local/share/opencode/opencode.db",
+            new byte[] {9, 8, 7, (byte) 0xfe, 42});
+        files.put("root/.bun/install/cache/pkg",
+            "root-bun".getBytes(StandardCharsets.UTF_8));
+        files.put("root/.npm/_cacache/index",
+            "root-npm".getBytes(StandardCharsets.UTF_8));
+        files.put("root/.cache/item",
+            "root-cache".getBytes(StandardCharsets.UTF_8));
+        files.put("root/session-store/private.txt",
+            "not-whitelisted-root".getBytes(StandardCharsets.UTF_8));
         return files;
     }
 
@@ -282,6 +399,11 @@ public class UbuntuRootfsInstallerTest {
             for (File child : children) deleteRecursively(child);
         }
         file.delete();
+    }
+
+    private static boolean deleteRecursivelyAndReport(File root, String relativePath) {
+        deleteRecursively(new File(root, relativePath));
+        return !new File(root, relativePath).exists();
     }
 
     @Test

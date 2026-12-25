@@ -18,6 +18,12 @@ public class RootfsHomeMigrationTest {
         );
         assertEquals(".openchamber .local .config .bun .npm .cache",
             RootfsHomeMigration.preservedEntries());
+        assertEquals(
+            Arrays.asList("home/openchamber", "root"),
+            Arrays.asList(RootfsHomeMigration.PERSISTENT_HOME_DIRECTORIES)
+        );
+        assertEquals("home/openchamber root",
+            RootfsHomeMigration.persistentHomeDirectories());
     }
 
     @Test
@@ -29,5 +35,8 @@ public class RootfsHomeMigrationTest {
             .redirectErrorStream(true).start();
         assertEquals("shell syntax check failed", 0, check.waitFor());
         assertTrue(function.contains("cp -a"));
+        assertTrue(function.contains("[ ! -L \"${MIGRATE_SRC_HOME%/*}\" ] || return 1"));
+        assertTrue(function.contains("[ ! -L \"$MIGRATE_SRC_HOME\" ] || return 1"));
+        assertTrue(function.contains("[ ! -L \"$MIGRATE_DST_HOME\" ] || return 1"));
     }
 }

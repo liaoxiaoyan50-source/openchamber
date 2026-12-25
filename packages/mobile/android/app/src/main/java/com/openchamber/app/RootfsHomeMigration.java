@@ -4,23 +4,37 @@ package com.openchamber.app;
  * Generates the POSIX shell helper that carries persistent user data from the
  * previous Ubuntu rootfs into a freshly extracted one during an offline upgrade.
  *
- * Only explicit dot-entries directly inside home/openchamber are copied; other
- * mount points and directories in the new rootfs are never traversed.
- * Copying (rather than moving) leaves the backup rootfs intact until the new
- * rootfs has been published, so any failure can restore the old rootfs verbatim.
+ * Only explicit dot-entries directly inside the migrated home directories are
+ * copied; other mount points and directories in the new rootfs are never
+ * traversed. Both the legacy home/openchamber directory and the current Root
+ * chroot home (/root) are migrated so data written by the Root chroot server
+ * survives an upgrade. Copying (rather than moving) leaves the backup rootfs
+ * intact until the new rootfs has been published, so any failure can restore
+ * the old rootfs verbatim.
  */
 final class RootfsHomeMigration {
     static final String[] PRESERVED_ENTRIES = {
         ".openchamber", ".local", ".config", ".bun", ".npm", ".cache"
     };
+    static final String[] PERSISTENT_HOME_DIRECTORIES = {
+        "home/openchamber", "root"
+    };
 
     private RootfsHomeMigration() {}
 
     static String preservedEntries() {
+        return join(PRESERVED_ENTRIES);
+    }
+
+    static String persistentHomeDirectories() {
+        return join(PERSISTENT_HOME_DIRECTORIES);
+    }
+
+    private static String join(String[] values) {
         StringBuilder result = new StringBuilder();
-        for (String entry : PRESERVED_ENTRIES) {
+        for (String value : values) {
             if (result.length() > 0) result.append(' ');
-            result.append(entry);
+            result.append(value);
         }
         return result.toString();
     }

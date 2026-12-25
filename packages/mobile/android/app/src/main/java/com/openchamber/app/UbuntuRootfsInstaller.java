@@ -421,6 +421,7 @@ final class UbuntuRootfsInstaller {
             "BACKUP_ROOTFS=" + backup,
             "MOBILE_SERVER=" + mobileServer,
             "MIGRATE_HOME_ENTRIES=" + shellQuote(RootfsHomeMigration.preservedEntries()),
+            "MIGRATE_HOME_DIRS=" + shellQuote(RootfsHomeMigration.persistentHomeDirectories()),
             RootfsHomeMigration.migrationFunction("$BB", "MIGRATE_HOME_ENTRIES"),
             "[ \"$(id -u)\" = 0 ] || { echo OPENCHAMBER_ROOT_REQUIRED >&2; exit 77; }",
             "if [ ! -e \"$ROOTFS\" ] && [ -e \"$BACKUP_ROOTFS\" ]; then \"$BB\" mv \"$BACKUP_ROOTFS\" \"$ROOTFS\"; fi",
@@ -440,14 +441,18 @@ final class UbuntuRootfsInstaller {
             "\"$BB\" chmod 0644 \"$TEMP_ROOTFS/opt/openchamber/mobile-server.mjs\"",
             "if [ -e \"$ROOTFS\" ]; then \"$BB\" mv \"$ROOTFS\" \"$BACKUP_ROOTFS\"; fi",
             // Preserve persistent home data when replacing an older runtime image.
-            // Copying leaves $BACKUP_ROOTFS intact until $TEMP_ROOTFS is published.
+            // Both the legacy /home/openchamber tree and the current Root chroot
+            // home (/root) are migrated; copying leaves $BACKUP_ROOTFS intact
+            // until $TEMP_ROOTFS is published.
             "if [ -d \"$BACKUP_ROOTFS\" ]; then",
             "  [ ! -L \"$BACKUP_ROOTFS\" ] && [ ! -L \"$TEMP_ROOTFS\" ] || { echo OPENCHAMBER_HOME_MIGRATION_FAILED >&2; exit 83; }",
-            "  if ! migrate_openchamber_home \"$BACKUP_ROOTFS/home/openchamber\" \"$TEMP_ROOTFS/home/openchamber\"; then",
-            "    echo OPENCHAMBER_HOME_MIGRATION_FAILED >&2",
-            "    \"$BB\" mv \"$BACKUP_ROOTFS\" \"$ROOTFS\" || exit 84",
-            "    exit 83",
-            "  fi",
+            "  for MIGRATE_HOME_DIR in $MIGRATE_HOME_DIRS; do",
+            "    if ! migrate_openchamber_home \"$BACKUP_ROOTFS/$MIGRATE_HOME_DIR\" \"$TEMP_ROOTFS/$MIGRATE_HOME_DIR\"; then",
+            "      echo OPENCHAMBER_HOME_MIGRATION_FAILED >&2",
+            "      \"$BB\" mv \"$BACKUP_ROOTFS\" \"$ROOTFS\" || exit 84",
+            "      exit 83",
+            "    fi",
+            "  done",
             "fi",
             "if \"$BB\" mv \"$TEMP_ROOTFS\" \"$ROOTFS\"; then",
             "  \"$BB\" rm -rf \"$BACKUP_ROOTFS\"",
