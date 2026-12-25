@@ -42,6 +42,10 @@ public class LocalServerCommandBuilderTest {
         assertTrue(command.contains("/sdcard"));
         assertTrue(command.contains("/workspace"));
         assertTrue(command.contains("mount -o bind"));
+        // Eta parity: Android's shared tmp directory is bind-mounted inside the chroot.
+        assertTrue(command.contains("\"$BB\" mkdir -p \"$ROOTFS/proc\" \"$ROOTFS/dev\" \"$ROOTFS/sys\" \"$ROOTFS/storage/emulated/0\" \"$ROOTFS/workspace\" \"$ROOTFS/data/local/tmp\""));
+        assertTrue(command.contains("[ ! -L \"$ROOTFS/data\" ] && [ ! -L \"$ROOTFS/data/local\" ] && [ ! -L \"$ROOTFS/data/local/tmp\" ] || { echo OPENCHAMBER_MOUNT_LOCAL_TMP_FAILED >&2; exit 98; }"));
+        assertTrue(command.contains("\"$BB\" mount -o bind /data/local/tmp \"$ROOTFS/data/local/tmp\" || { echo OPENCHAMBER_MOUNT_LOCAL_TMP_FAILED >&2; exit 98; }"));
         assertTrue(command.contains("setsid"));
         assertTrue(command.contains("server.pgid"));
         assertTrue(command.contains("PID_FILE"));

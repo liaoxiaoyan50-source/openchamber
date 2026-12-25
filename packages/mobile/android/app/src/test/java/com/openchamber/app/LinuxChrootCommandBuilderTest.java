@@ -46,6 +46,19 @@ public class LinuxChrootCommandBuilderTest {
     }
 
     @Test
+    public void mountsAndroidSharedTmpInsideTheChrootLikeEta() {
+        String command = LinuxChrootCommandBuilder.buildSuCommand(
+            "/data/adb/busybox", "/data/user/0/com.openchamber.app/files/ubuntu/rootfs",
+            "/data/local/tmp/openchamber/workspace", "ls /data/local/tmp"
+        );
+
+        assertTrue(command.contains("\"$ROOTFS/data/local/tmp\""));
+        assertTrue(command.contains("mount -o bind /data/local/tmp \"$ROOTFS/data/local/tmp\""));
+        assertTrue(command.contains("OPENCHAMBER_MOUNT_LOCAL_TMP_FAILED"));
+        assertTrue(command.contains("[ ! -L \"$ROOTFS/data\" ]"));
+    }
+
+    @Test
     public void rejectsRelativeRuntimePaths() {
         assertThrows(IllegalArgumentException.class, () -> LinuxChrootCommandBuilder.buildSuCommand(
             "busybox", "/rootfs", "/workspace", "true"

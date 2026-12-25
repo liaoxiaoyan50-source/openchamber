@@ -108,7 +108,8 @@ final class LocalServerCommandBuilder {
             "\"$BB\" chmod 0700 \"$ROOTFS/root\" \"$ROOTFS/root/.openchamber\"",
             "\"$BB\" cat \"$PASSWORD_FILE\" > \"$ROOTFS/root/.openchamber/.ui-password\" || { echo OPENCHAMBER_PASSWORD_STAGE_FAILED >&2; exit 83; }",
             "\"$BB\" chmod 0600 \"$ROOTFS/root/.openchamber/.ui-password\"",
-            "\"$BB\" mkdir -p \"$ROOTFS/proc\" \"$ROOTFS/dev\" \"$ROOTFS/sys\" \"$ROOTFS/storage/emulated/0\" \"$ROOTFS/workspace\"",
+            "\"$BB\" mkdir -p \"$ROOTFS/proc\" \"$ROOTFS/dev\" \"$ROOTFS/sys\" \"$ROOTFS/storage/emulated/0\" \"$ROOTFS/workspace\" \"$ROOTFS/data/local/tmp\"",
+            "[ ! -L \"$ROOTFS/data\" ] && [ ! -L \"$ROOTFS/data/local\" ] && [ ! -L \"$ROOTFS/data/local/tmp\" ] || { echo OPENCHAMBER_MOUNT_LOCAL_TMP_FAILED >&2; exit 98; }",
             "[ ! -L \"$ROOTFS/sdcard\" ] || \"$BB\" rm -f \"$ROOTFS/sdcard\"",
             "\"$BB\" mkdir -p \"$ROOTFS/sdcard\"",
             "\"$BB\" mount -t proc proc \"$ROOTFS/proc\" || { echo OPENCHAMBER_MOUNT_PROC_FAILED >&2; exit 84; }",
@@ -117,6 +118,8 @@ final class LocalServerCommandBuilder {
             "\"$BB\" mount -o bind \"$ANDROID_STORAGE\" \"$ROOTFS/storage/emulated/0\" || { echo OPENCHAMBER_MOUNT_STORAGE_FAILED >&2; exit 86; }",
             "\"$BB\" mount -o bind \"$ANDROID_STORAGE\" \"$ROOTFS/sdcard\" || { echo OPENCHAMBER_MOUNT_SDCARD_FAILED >&2; exit 87; }",
             "\"$BB\" mount -o bind \"$WORKSPACE\" \"$ROOTFS/workspace\" || { echo OPENCHAMBER_MOUNT_WORKSPACE_FAILED >&2; exit 88; }",
+            // Eta parity: expose Android's shared tmp directory inside the chroot userland.
+            "\"$BB\" mount -o bind /data/local/tmp \"$ROOTFS/data/local/tmp\" || { echo OPENCHAMBER_MOUNT_LOCAL_TMP_FAILED >&2; exit 98; }",
             "echo OPENCHAMBER_SERVER_STAGE:launch_chroot >&2",
             "exec \"$BB\" chroot \"$ROOTFS\" /usr/bin/env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin OPENCHAMBER_HOST=127.0.0.1 OPENCHAMBER_RELAY_HOST=off OPENCHAMBER_OPENCODE_CWD=/workspace OPENCHAMBER_PORT=\"$PORT\" OPENCHAMBER_HEALTH_CHALLENGE=\"$HEALTH_CHALLENGE\" OPENCHAMBER_DATA_DIR=/root/.openchamber /opt/node/bin/node /opt/openchamber/mobile-server.mjs"
         );

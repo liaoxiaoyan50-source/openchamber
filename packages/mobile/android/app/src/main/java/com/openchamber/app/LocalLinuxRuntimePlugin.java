@@ -588,6 +588,7 @@ public class LocalLinuxRuntimePlugin extends Plugin {
                 + "[ -d /storage/emulated/0 ]; "
                 + "[ -d /sdcard ]; "
                 + "[ -d /workspace ]; "
+                + "[ -d /data/local/tmp ]; "
                 + "printf 'OPENCHAMBER_CHROOT_OK\\n'; "
                 + "uname -m; id -u; pwd";
             String launch = LinuxChrootCommandBuilder.buildSuCommand(
