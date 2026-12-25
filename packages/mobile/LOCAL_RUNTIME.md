@@ -95,7 +95,7 @@ The fourth slice adds an initial Chroot smoke check:
 The fifth slice moves runtime provisioning to the ARM64 CI image:
 - CI installs pinned Node `26.15.1`, Bun `1.4.5`, the published `@openchamber/web@2.12.0` server package, and the required Ubuntu system/native dependencies before producing the APK asset.
 - Build-time validation resolves the published server and OpenCode engine entry points and executes a real `node-pty` shell smoke test. Build-only compiler and Python packages are removed before archiving.
-- The complete RootFS carries both readiness markers with `offline_bundle=1` and `runtime_revision=5`. The phone verifies those markers and does not execute apt, npm, or runtime artifact downloads.
+- The complete RootFS carries both readiness markers with `offline_bundle=1` and `runtime_revision=6`. The phone verifies those markers and does not execute apt, npm, or runtime artifact downloads.
 - Server startup stages the random UI password as a 0600 root-owned file under `/root/.openchamber` (the Root chroot home, which is migrated on upgrade alongside legacy `/home/openchamber` data), passes the per-launch health challenge through a per-process environment variable rather than a shared file, and writes DNS servers from Android's active `LinkProperties` into the guest resolver file. Runner DNS settings are not embedded in the image.
 
 The sixth slice connects the offline runtime to the mobile app:

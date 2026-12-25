@@ -26,6 +26,7 @@ public class LocalServerCommandBuilderTest {
         assertTrue(command.contains("chroot \"$ROOTFS\""));
         assertTrue(command.contains("OPENCHAMBER_HOST=127.0.0.1"));
         assertTrue(command.contains("OPENCHAMBER_OPENCODE_CWD=/workspace"));
+        assertTrue(command.contains("OPENCODE_BINARY=/usr/local/bin/opencode"));
         assertTrue(command.contains("\"$ROOTFS/root/.openchamber/.ui-password\""));
         assertTrue(command.contains("\"$BB\" mkdir -p \"$ROOTFS/root/.openchamber\""));
         assertTrue(command.contains("\"$BB\" chmod 0700 \"$ROOTFS/root\" \"$ROOTFS/root/.openchamber\""));

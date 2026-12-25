@@ -71,7 +71,7 @@ jobs:
         run: |
           test -s packages/mobile/android/app/src/main/assets/offline-runtime/openchamber-ubuntu-24.04.5-arm64.tar.gz
           test -s packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
-          grep -Fx 'runtime_revision=5' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
+          grep -Fx 'runtime_revision=6' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
           grep -Fx 'health_route_overlay=1' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
           grep -Fx 'ubuntu_version=24.04.5' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties
           grep -Fx 'node_version=26.15.1' packages/mobile/android/app/src/main/assets/offline-runtime/runtime-manifest.properties

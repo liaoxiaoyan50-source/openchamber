@@ -121,7 +121,7 @@ final class LocalServerCommandBuilder {
             // Eta parity: expose Android's shared tmp directory inside the chroot userland.
             "\"$BB\" mount -o bind /data/local/tmp \"$ROOTFS/data/local/tmp\" || { echo OPENCHAMBER_MOUNT_LOCAL_TMP_FAILED >&2; exit 98; }",
             "echo OPENCHAMBER_SERVER_STAGE:launch_chroot >&2",
-            "exec \"$BB\" chroot \"$ROOTFS\" /usr/bin/env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin OPENCHAMBER_HOST=127.0.0.1 OPENCHAMBER_RELAY_HOST=off OPENCHAMBER_OPENCODE_CWD=/workspace OPENCHAMBER_PORT=\"$PORT\" OPENCHAMBER_HEALTH_CHALLENGE=\"$HEALTH_CHALLENGE\" OPENCHAMBER_DATA_DIR=/root/.openchamber /opt/node/bin/node /opt/openchamber/mobile-server.mjs"
+            "exec \"$BB\" chroot \"$ROOTFS\" /usr/bin/env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin OPENCHAMBER_HOST=127.0.0.1 OPENCHAMBER_RELAY_HOST=off OPENCHAMBER_OPENCODE_CWD=/workspace OPENCODE_BINARY=/usr/local/bin/opencode OPENCHAMBER_PORT=\"$PORT\" OPENCHAMBER_HEALTH_CHALLENGE=\"$HEALTH_CHALLENGE\" OPENCHAMBER_DATA_DIR=/root/.openchamber /opt/node/bin/node /opt/openchamber/mobile-server.mjs"
         );
         String serverCommand = busybox + " unshare -m --propagation private "
             + busybox + " ash -c " + LinuxChrootCommandBuilder.shellQuote(inner);
