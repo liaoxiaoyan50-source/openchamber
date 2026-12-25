@@ -194,7 +194,7 @@ jobs:
           disable-linux-hw-accel: true
           emulator-boot-timeout: 600
           disable-animations: true
-          script: ./packages/mobile/android/gradlew -p packages/mobile/android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.openchamber.app.NetworkSecurityConfigTest,com.openchamber.app.RuntimeBackupRulesTest,com.openchamber.app.OfflineRuntimeAssetTest
+          script: ./packages/mobile/android/gradlew -p packages/mobile/android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.openchamber.app.NetworkSecurityConfigTest,com.openchamber.app.RuntimeBackupRulesTest,com.openchamber.app.OfflineRuntimeAssetTest,com.openchamber.app.RuntimeDiagnosticsInstrumentedTest
 
       - name: Upload Android instrumentation test report
         if: always()

@@ -46,6 +46,10 @@ final class LocalServerLifecyclePolicy {
         return cleanupVerified;
     }
 
+    static boolean isVerifiedMarkerRemoval(boolean cleanupVerified, boolean markerRemoved) {
+        return cleanupVerified && markerRemoved;
+    }
+
     static String cleanupResultState(boolean cleanupVerified) {
         return cleanupVerified ? "stopped" : "failed";
     }

@@ -78,6 +78,14 @@ public class LocalServerLifecyclePolicyTest {
     }
 
     @Test
+    public void deletesMarkerOnlyAfterCleanupAndRemovalBothSucceed() {
+        assertTrue(LocalServerLifecyclePolicy.isVerifiedMarkerRemoval(true, true));
+        assertFalse(LocalServerLifecyclePolicy.isVerifiedMarkerRemoval(true, false));
+        assertFalse(LocalServerLifecyclePolicy.isVerifiedMarkerRemoval(false, true));
+        assertFalse(LocalServerLifecyclePolicy.isVerifiedMarkerRemoval(false, false));
+    }
+
+    @Test
     public void reportsStoppedOnlyAfterVerifiedProcessGroupTermination() {
         assertEquals("stopped", LocalServerLifecyclePolicy.cleanupResultState(true));
         assertEquals("failed", LocalServerLifecyclePolicy.cleanupResultState(false));

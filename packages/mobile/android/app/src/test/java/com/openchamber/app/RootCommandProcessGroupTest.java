@@ -11,31 +11,35 @@ import org.junit.Test;
 public class RootCommandProcessGroupTest {
     @Test
     public void replacesAStaleMarkerOnlyAfterCleanupHasRemovedIt() throws Exception {
-        File marker = File.createTempFile("openchamber-pgid", ".tmp");
+        File directory = java.nio.file.Files.createTempDirectory("openchamber-pgid-").toFile();
+        File marker = new File(directory, "server.pgid");
         try {
             write(marker, "43821 1234 7c3c7f2a-1111-2222-3333-444455556666\n");
             assertTrue(RootCommandProcessGroup.prepareMarker(
                 "/system/bin/su", "/bin/busybox", marker,
-                (su, busybox, file, launcher) -> file.delete()
+                (su, busybox, file, launcher) -> file.delete(),
+                (file, mode) -> new ProcessBuilder("/bin/true").start()
             ));
             assertEquals(0L, marker.length());
         } finally {
-            marker.delete();
+            deleteRecursively(directory);
         }
     }
 
     @Test
     public void retainsAnUnrecognizedNonEmptyMarkerWhenCleanupCannotVerifyIt() throws Exception {
-        File marker = File.createTempFile("openchamber-pgid", ".tmp");
+        File directory = java.nio.file.Files.createTempDirectory("openchamber-pgid-").toFile();
+        File marker = new File(directory, "server.pgid");
         try {
             write(marker, "not-a-valid-process-identity\n");
             assertFalse(RootCommandProcessGroup.prepareMarker(
                 "/system/bin/su", "/bin/busybox", marker,
-                (su, busybox, file, launcher) -> false
+                (su, busybox, file, launcher) -> false,
+                (file, mode) -> new ProcessBuilder("/bin/true").start()
             ));
             assertEquals("not-a-valid-process-identity", readFirstLine(marker));
         } finally {
-            marker.delete();
+            deleteRecursively(directory);
         }
     }
 
@@ -54,8 +58,125 @@ public class RootCommandProcessGroupTest {
         String escapedPrintf = "printf '%s %s %s\\n'".replace("'", "'\\''");
         assertTrue(command.contains(escapedPrintf));
         assertTrue(command.indexOf(escapedPrintf) < command.indexOf("exec /data/adb"));
+        assertTrue(command.contains("chmod 01777"));
         assertTrue(command.contains("chmod 0644"));
+        assertTrue(command.indexOf("chmod 01777") < command.indexOf("printf"));
         assertTrue(command.indexOf("chmod 0644") < command.indexOf("exec /data/adb"));
+    }
+
+    @Test
+    public void fallsBackToRootWhenTheAppCannotDeleteAStaleMarker() throws Exception {
+        File root = java.nio.file.Files.createTempDirectory("oc-pgid-root-delete-").toFile();
+        File marker = new File(root, "server.pgid");
+        try {
+            write(marker, "43821 1234 7c3c7f2a-1111-2222-3333-444455556666\n");
+            UndeletableFile undeletable = new UndeletableFile(marker);
+            String suShim = new File(root, "su-shim").getAbsolutePath();
+            File shim = new File(suShim);
+            writeFile(shim, "#!/bin/sh\n[ \"$1\" = -c ] || exit 64\nshift\n/bin/sh -c \"$1\"\n");
+            assertTrue(shim.setExecutable(true));
+
+            assertTrue(RootCommandProcessGroup.deleteVerifiedMarker(
+                shim.getAbsolutePath(), undeletable,
+                (suPath, command) -> new ProcessBuilder(suPath, "-c", command).start()
+            ));
+            assertFalse("The root fallback must remove the real marker", marker.exists());
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    public void keepsTheMarkerWhenRootFallbackCannotVerifyRemoval() throws Exception {
+        File marker = File.createTempFile("openchamber-pgid-retained", ".tmp");
+        try {
+            write(marker, "unverified\n");
+            UndeletableFile undeletable = new UndeletableFile(marker);
+            assertFalse(RootCommandProcessGroup.deleteVerifiedMarker(
+                "/system/bin/su", undeletable,
+                (suPath, command) -> new ProcessBuilder("/bin/sh", "-c", "exit 1").start()
+            ));
+            assertTrue("Fail-closed cleanup must retain the marker", marker.exists());
+        } finally {
+            marker.delete();
+        }
+    }
+
+    @Test
+    public void preparesSharedDirectoryForBothRootAndTheApp() throws Exception {
+        File directory = java.nio.file.Files.createTempDirectory("oc-shared-pgid-").toFile();
+        File marker = new File(directory, "server.pgid");
+        try {
+            write(marker, "43821 1234 7c3c7f2a-1111-2222-3333-444455556666\n");
+            writeFile(new File(directory, "su-shim"),
+                "#!/bin/sh\n[ \"$1\" = -c ] || exit 64\nshift\n/bin/sh -c \"$1\"\n");
+            assertTrue(new File(directory, "su-shim").setExecutable(true));
+            assertTrue(RootCommandProcessGroup.prepareSharedProcessGroupDirectory(
+                directory, (file, mode) -> new ProcessBuilder("/bin/sh", "-c", "chmod " + mode + " " + file.getAbsolutePath()).start()
+            ));
+            assertTrue(directory.canRead());
+            assertTrue(directory.canWrite());
+            assertTrue(directory.canExecute());
+        } finally {
+            deleteRecursively(directory);
+        }
+    }
+
+    private static final class UndeletableFile extends File {
+        UndeletableFile(File source) {
+            super(source.getAbsolutePath());
+        }
+
+        @Override
+        public boolean delete() {
+            return false;
+        }
+    }
+
+    @Test
+    public void prepareMarkerFallsBackToRootWhenTheAppCannotCreateTheMarker() throws Exception {
+        File root = java.nio.file.Files.createTempDirectory("oc-pgid-root-create-").toFile();
+        File marker = new File(root, "server.pgid");
+        try {
+            File suShim = new File(root, "su-shim");
+            writeFile(suShim,
+                "#!/bin/sh\n[ \"$1\" = -c ] || exit 64\nshift\n/bin/sh -c \"$1\"\n");
+            assertTrue(suShim.setExecutable(true));
+
+            assertTrue(RootCommandProcessGroup.prepareMarker(
+                suShim.getAbsolutePath(), "/bin/busybox", marker,
+                (su, busybox, file, launcher) -> false,
+                (file, mode) -> new ProcessBuilder("/bin/false").start(),
+                (su, file) -> {
+                    try {
+                        return file.createNewFile() || file.isFile();
+                    } catch (java.io.IOException failure) {
+                        return false;
+                    }
+                }
+            ));
+            assertTrue("Root fallback must create empty marker", marker.isFile());
+            assertEquals(0L, marker.length());
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    public void prepareMarkerKeepsNoMarkerWhenRootFallbackFails() throws Exception {
+        File root = java.nio.file.Files.createTempDirectory("oc-pgid-root-create-fail-").toFile();
+        File marker = new File(root, "server.pgid");
+        try {
+            assertFalse(RootCommandProcessGroup.prepareMarker(
+                "/system/bin/su", "/bin/busybox", marker,
+                (su, busybox, file, launcher) -> false,
+                (file, mode) -> new ProcessBuilder("/bin/false").start(),
+                (su, file) -> false
+            ));
+            assertFalse(marker.exists());
+        } finally {
+            deleteRecursively(root);
+        }
     }
 
     @Test

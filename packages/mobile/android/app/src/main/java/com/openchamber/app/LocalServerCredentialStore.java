@@ -34,8 +34,11 @@ final class LocalServerCredentialStore {
      * checks keep the marker scoped and unforgeable by other apps.
      */
     static File processGroupFile(Context context) {
-        int uid = AndroidAppIdentity.uid();
-        return new File("/data/local/tmp/openchamber-local-linux-" + uid, "server.pgid");
+        return new File(sharedProcessGroupDirectory(context), "server.pgid");
+    }
+
+    static File sharedProcessGroupDirectory(Context context) {
+        return RootCommandProcessGroup.sharedProcessGroupDirectory(context);
     }
 
     static synchronized String getOrCreate(Context context) throws IOException {

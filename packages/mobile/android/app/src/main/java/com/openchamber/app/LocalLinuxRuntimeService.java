@@ -200,6 +200,12 @@ public final class LocalLinuxRuntimeService extends Service {
                 dnsServers
             );
             java.io.File processGroupFile = LocalServerCredentialStore.processGroupFile(app);
+            java.io.File processGroupDir = processGroupFile.getParentFile();
+            if (!RootCommandProcessGroup.prepareSharedProcessGroupDirectory(processGroupDir)
+                && !RootCommandProcessGroup.prepareSharedProcessGroupDirectoryWithRoot(suPath, processGroupDir)) {
+                fail("process_group_directory_unavailable");
+                return;
+            }
             java.lang.Process process;
             synchronized (PROCESS_START_LOCK) {
                 while (LocalServerLifecyclePolicy.shouldWaitForProcessCleanup(
@@ -226,7 +232,7 @@ public final class LocalLinuxRuntimeService extends Service {
                         fail("previous_process_group_cleanup_failed");
                         return;
                     }
-                    if (!processGroupFile.delete()) {
+                    if (!RootCommandProcessGroup.deleteVerifiedMarker(suPath, processGroupFile)) {
                         fail("process_group_marker_unavailable");
                         return;
                     }
@@ -387,8 +393,12 @@ public final class LocalLinuxRuntimeService extends Service {
                     cleanupVerified = waitForProcessExit(process, 1_500L) && cleanupVerified;
                 }
                 if (LocalServerLifecyclePolicy.shouldDeleteProcessGroupMarker(cleanupVerified)
-                    && groupFile.exists() && !groupFile.delete()) {
-                    cleanupVerified = false;
+                    && groupFile.exists()) {
+                    String su = RootRuntimeProbe.findSuExecutable();
+                    boolean markerRemoved = RootCommandProcessGroup.deleteVerifiedMarker(su, groupFile);
+                    cleanupVerified = LocalServerLifecyclePolicy.isVerifiedMarkerRemoval(
+                        cleanupVerified, markerRemoved
+                    );
                 }
             } finally {
                 boolean stopThisService = false;
